@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{{NAME}} — Shubh Diwali 🪔</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{
+  --bg:#0A0500;--bg2:#120800;--bg3:#180C00;
+  --gold:#F59E0B;--gold-b:#FCD34D;--gold-g:rgba(245,158,11,.4);--gold-s:rgba(245,158,11,.1);
+  --orange:#EA580C;--red:#DC2626;--saffron:#FF6B00;
+  --cream:#FFF8E7;--muted:rgba(255,248,231,.45);--muted2:rgba(255,248,231,.22);
+  --border:rgba(245,158,11,.15);--r:16px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;overflow-x:hidden;cursor:none;}
+#cur{width:8px;height:8px;background:var(--gold-b);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 14px var(--gold-g),0 0 30px var(--gold-g);transition:transform .1s;}
+#cur-r{width:32px;height:32px;border:1px solid rgba(252,211,77,.45);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .14s ease;}
+@media(max-width:768px){#cur,#cur-r{display:none;}body{cursor:auto;}}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");pointer-events:none;z-index:9997;opacity:.4;}
+#bg-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+#firework-canvas{position:fixed;inset:0;pointer-events:none;z-index:9990;}
+.z{position:relative;z-index:2;}
+.inner{max-width:900px;margin:0 auto;}
+.reveal{opacity:0;transform:translateY(28px);}
+.divider{height:1px;background:linear-gradient(to right,transparent,rgba(245,158,11,.25),transparent);position:relative;z-index:2;}
+.tag{display:inline-flex;align-items:center;gap:.4rem;font-family:'Syne',sans-serif;font-size:.64rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-b);padding:.35rem .9rem;border:1px solid rgba(252,211,77,.3);border-radius:100px;background:var(--gold-s);margin-bottom:1.5rem;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.4}50%{transform:translate(-50%,-50%) scale(1.25);opacity:.9}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes flicker{0%,100%{opacity:1;transform:scaleY(1)}25%{opacity:.8;transform:scaleY(.95) scaleX(1.05)}50%{opacity:.9;transform:scaleY(1.08)}75%{opacity:.7;transform:scaleY(.92) scaleX(.98)}}
+@keyframes divaGlow{0%,100%{box-shadow:0 0 20px rgba(245,158,11,.3),0 0 40px rgba(245,158,11,.1)}50%{box-shadow:0 0 40px rgba(245,158,11,.6),0 0 80px rgba(245,158,11,.3),0 0 120px rgba(234,88,12,.2)}}
+@keyframes shimmer{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes dropLine{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+@keyframes rangoliSpin{to{transform:rotate(360deg)}}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3rem 1.5rem;position:relative;overflow:hidden;}
+.hero-glow{position:absolute;width:600px;height:600px;background:radial-gradient(ellipse,rgba(245,158,11,.08),transparent 70%);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);animation:breathe 5s ease-in-out infinite;pointer-events:none;}
+.hero-ring{position:absolute;border-radius:50%;border:1px solid rgba(245,158,11,.1);top:50%;left:50%;pointer-events:none;}
+.hero-eyebrow{font-family:'Syne',sans-serif;font-size:.65rem;letter-spacing:.5em;text-transform:uppercase;color:var(--gold-b);opacity:0;margin-bottom:1rem;display:flex;align-items:center;justify-content:center;gap:.8rem;}
+.hero-eyebrow span{width:28px;height:1px;background:var(--gold-b);opacity:.5;display:block;}
+.hero-diwali{font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,10vw,8rem);font-weight:300;line-height:.88;letter-spacing:-.01em;opacity:0;background:linear-gradient(140deg,#fff 0%,var(--gold-b) 40%,var(--orange) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-name{font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,4vw,3.5rem);font-weight:300;font-style:italic;color:var(--cream);opacity:0;margin-top:.4rem;}
+.hero-hindi{font-family:'DM Sans',sans-serif;font-size:clamp(1rem,2.5vw,1.4rem);color:var(--gold-b);opacity:0;margin-top:.5rem;letter-spacing:.05em;}
+.hero-tag{font-family:'DM Sans',sans-serif;font-size:.88rem;color:var(--muted);opacity:0;margin-top:.5rem;font-style:italic;}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem 1.2rem;border-radius:100px;background:var(--gold-s);border:1px solid rgba(245,158,11,.3);font-family:'Syne',sans-serif;font-size:.65rem;color:var(--gold-b);margin-top:2rem;opacity:0;letter-spacing:.06em;}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--gold-b);animation:blink 2s ease-in-out infinite;box-shadow:0 0 8px var(--gold-b);}
+.scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;opacity:0;animation:fIn 1s 5s forwards;}
+@keyframes fIn{to{opacity:1}}
+.scroll-line{width:1px;height:44px;background:linear-gradient(to bottom,var(--gold-b),transparent);animation:dropLine 2s ease-in-out infinite;}
+.scroll-cue p{font-family:'Syne',sans-serif;font-size:.58rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted2);}
+
+/* DIYA LIGHTING */
+#diya-sec{background:var(--bg2);}
+.diya-card{padding:2.5rem;border-radius:20px;background:linear-gradient(135deg,rgba(245,158,11,.06),var(--bg2));border:1px solid rgba(245,158,11,.2);position:relative;overflow:hidden;}
+.diya-card::before{content:'';position:absolute;top:-40px;right:-40px;width:220px;height:220px;background:radial-gradient(circle,rgba(234,88,12,.1),transparent 70%);border-radius:50%;}
+.diya-headline{font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,4vw,2.8rem);font-weight:400;color:var(--cream);margin-bottom:.5rem;}
+.diya-sub{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:2rem;}
+.diya-sub strong{color:var(--gold-b);}
+/* Diya row */
+.diya-row{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;margin:1.5rem 0;}
+.diya-item{display:flex;flex-direction:column;align-items:center;gap:.5rem;cursor:none;}
+.diya-icon{font-size:2.5rem;filter:grayscale(1);transition:all .4s;position:relative;}
+.diya-item.lit .diya-icon{filter:grayscale(0);animation:flicker .8s ease-in-out infinite;}
+.diya-item.lit .diya-icon::before{content:'';position:absolute;inset:-10px;background:radial-gradient(circle,rgba(245,158,11,.3),transparent 70%);border-radius:50%;animation:divaGlow 1.5s ease-in-out infinite;}
+.diya-label{font-family:'Syne',sans-serif;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted2);transition:color .4s;}
+.diya-item.lit .diya-label{color:var(--gold-b);}
+.diya-progress{margin-top:1.5rem;}
+.diya-progress-label{font-family:'Syne',sans-serif;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem;display:flex;justify-content:space-between;}
+.diya-track{height:10px;background:rgba(255,255,255,.06);border-radius:100px;overflow:hidden;}
+.diya-fill{height:100%;width:0%;border-radius:100px;background:linear-gradient(to right,#EA580C,#F59E0B,#FCD34D);box-shadow:0 0 12px rgba(245,158,11,.5);transition:width .5s ease;}
+.diya-msg{margin-top:1.2rem;padding:1rem 1.2rem;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.18);border-radius:10px;font-size:.85rem;color:var(--muted);line-height:1.5;display:none;}
+.diya-msg strong{color:var(--gold-b);}
+.firework-btn{margin-top:1.5rem;padding:.85rem 2rem;background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(245,158,11,.08));border:1.5px solid rgba(252,211,77,.5);border-radius:100px;color:var(--gold-b);font-family:'Syne',sans-serif;font-size:.84rem;letter-spacing:.12em;text-transform:uppercase;cursor:none;box-shadow:0 0 20px rgba(245,158,11,.2);transition:all .3s;display:flex;align-items:center;gap:.6rem;margin:1.5rem auto 0;}
+.firework-btn:hover{box-shadow:0 0 35px rgba(245,158,11,.4);transform:scale(1.03);}
+
+/* WISHES CAROUSEL */
+#wishes{background:var(--bg);}
+.wish-machine{max-width:680px;margin:2rem auto 0;border-radius:20px;background:linear-gradient(135deg,rgba(245,158,11,.05),var(--bg));border:1px solid rgba(245,158,11,.18);overflow:hidden;}
+.wish-machine-top{padding:1.5rem 1.8rem;border-bottom:1px solid rgba(255,255,255,.05);}
+.wish-screen{background:rgba(0,0,0,.3);border:1px solid rgba(245,158,11,.15);border-radius:12px;padding:1.8rem;margin-bottom:1rem;min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;}
+.wish-text{font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,2.5vw,1.45rem);font-style:italic;color:rgba(255,248,231,.85);line-height:1.7;transition:opacity .4s;}
+.wish-text.fade{opacity:0;}
+.wish-hindi{font-family:'DM Sans',sans-serif;font-size:.78rem;color:var(--gold-b);margin-top:.5rem;letter-spacing:.04em;transition:opacity .4s;}
+.wish-controls{display:flex;gap:.7rem;padding:0 1.8rem 1.5rem;}
+.wish-btn{flex:1;padding:.65rem;border-radius:100px;font-family:'Syne',sans-serif;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;cursor:none;border:1.5px solid;transition:all .25s;}
+.wish-btn.prev{background:transparent;border-color:rgba(245,158,11,.3);color:var(--muted);}
+.wish-btn.prev:hover{border-color:rgba(245,158,11,.6);color:var(--gold-b);}
+.wish-btn.next{background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(245,158,11,.08));border-color:rgba(252,211,77,.5);color:var(--gold-b);}
+.wish-btn.next:hover{box-shadow:0 0 25px rgba(245,158,11,.3);}
+.wish-dots{display:flex;gap:.4rem;justify-content:center;padding-bottom:1.2rem;}
+.wish-dot{width:6px;height:6px;border-radius:50%;background:rgba(245,158,11,.25);transition:all .3s;cursor:none;}
+.wish-dot.active{background:var(--gold-b);box-shadow:0 0 8px var(--gold-b);}
+
+/* RANGOLI SECTION */
+#rangoli{background:var(--bg2);}
+.rangoli-wrap{display:flex;align-items:center;justify-content:center;margin:2rem 0;position:relative;}
+.rangoli-svg{width:220px;height:220px;animation:rangoliSpin 30s linear infinite;}
+.rangoli-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.rangoli-center-icon{font-size:2.5rem;display:block;animation:float 3s ease-in-out infinite;}
+.rangoli-center-text{font-family:'Cormorant Garamond',serif;font-size:1rem;font-style:italic;color:var(--gold-b);margin-top:.3rem;}
+
+/* MESSAGE REVEAL */
+#message{background:var(--bg);}
+.msg-lantern{max-width:640px;margin:2rem auto 0;padding:2.5rem;border-radius:24px;text-align:center;background:linear-gradient(135deg,rgba(245,158,11,.05),var(--bg));border:1px solid rgba(245,158,11,.18);position:relative;overflow:hidden;}
+.msg-lantern::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(245,158,11,.07),transparent 60%);}
+.lantern-icon-wrap{position:relative;display:inline-block;margin-bottom:1.5rem;}
+.lantern-icon{font-size:4rem;display:block;animation:float 3.5s ease-in-out infinite;}
+.lantern-shine{position:absolute;inset:0;background:radial-gradient(circle,rgba(245,158,11,.25),transparent 70%);animation:spin 4s linear infinite;border-radius:50%;}
+.msg-title{font-family:'Syne',sans-serif;font-size:.64rem;letter-spacing:.4em;text-transform:uppercase;color:var(--gold-b);margin-bottom:.8rem;}
+.msg-to{font-family:'Cormorant Garamond',serif;font-size:clamp(1.3rem,3vw,2rem);font-style:italic;color:var(--cream);margin-bottom:1rem;line-height:1.2;}
+.msg-text{font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,2.5vw,1.35rem);font-style:italic;color:var(--muted);line-height:1.8;margin-bottom:.8rem;display:none;}
+.msg-from{font-family:'DM Sans',sans-serif;font-size:.82rem;color:var(--gold-b);font-weight:500;display:none;}
+.msg-btn{margin-top:1.5rem;padding:.85rem 2.2rem;background:linear-gradient(135deg,rgba(245,158,11,.2),rgba(245,158,11,.08));border:1.5px solid rgba(252,211,77,.5);border-radius:100px;color:var(--gold-b);font-family:'Syne',sans-serif;font-size:.84rem;letter-spacing:.12em;text-transform:uppercase;cursor:none;box-shadow:0 0 20px rgba(245,158,11,.2);transition:all .3s;position:relative;overflow:hidden;}
+.msg-btn::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(245,158,11,.2),transparent 70%);animation:shimmer 2.5s ease-in-out infinite;}
+.msg-btn:hover{box-shadow:0 0 35px rgba(245,158,11,.4);transform:scale(1.03);}
+
+/* GALLERY */
+#gallery{background:var(--bg2);}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px;}
+.g-tile{aspect-ratio:1;border-radius:16px;background:linear-gradient(145deg,rgba(245,158,11,.04),rgba(255,255,255,.018));border:1px solid rgba(245,158,11,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;position:relative;overflow:hidden;cursor:none;opacity:0;transform:scale(.82);transition:border-color .3s,box-shadow .3s;}
+.g-tile::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(245,158,11,.07),transparent 55%);opacity:0;transition:opacity .35s;}
+.g-tile:hover::before{opacity:1;}
+.g-tile::after{content:'';position:absolute;top:-60%;left:-60%;width:60%;height:200%;background:linear-gradient(to right,transparent,rgba(255,255,255,.06),transparent);transform:skewX(-20deg);transition:left .55s ease;}
+.g-tile:hover::after{left:160%;}
+.g-tile:hover{border-color:rgba(252,211,77,.4);box-shadow:0 8px 28px rgba(0,0,0,.45),0 0 20px rgba(245,158,11,.15);z-index:2;}
+.g-num{font-family:'Syne',sans-serif;font-size:.65rem;font-weight:600;letter-spacing:.18em;color:rgba(252,211,77,.4);position:absolute;top:.7rem;left:.85rem;}
+.g-icon{font-size:1.9rem;position:relative;z-index:1;}
+.g-label{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;padding:0 .6rem;position:relative;z-index:1;line-height:1.3;}
+@media(max-width:640px){.gallery-grid{grid-template-columns:repeat(3,1fr);gap:10px;}}
+
+/* FOOTER */
+footer{position:relative;z-index:2;text-align:center;padding:5rem 2rem;border-top:1px solid var(--border);}
+.footer-big{font-family:'Cormorant Garamond',serif;font-size:clamp(1.5rem,5vw,3rem);font-style:italic;color:var(--cream);line-height:1.4;margin-bottom:1.5rem;}
+.footer-big strong{-webkit-text-fill-color:transparent;background:linear-gradient(135deg,var(--gold-b),#fff);-webkit-background-clip:text;background-clip:text;font-style:normal;}
+.footer-small{font-family:'DM Sans',sans-serif;font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted2);margin-top:1rem;}
+.footer-small a{color:var(--gold-b);text-decoration:none;}
+</style>
+</head>
+<body>
+<div id="cur"></div><div id="cur-r"></div>
+<canvas id="bg-canvas"></canvas>
+<canvas id="firework-canvas"></canvas>
+
+<!-- HERO -->
+<section id="hero" class="z">
+  <div class="hero-glow"></div>
+  <div class="hero-ring" style="width:480px;height:480px;animation:spin 35s linear infinite;"></div>
+  <div class="hero-ring" style="width:700px;height:700px;animation:spin 55s linear infinite reverse;opacity:.07;"></div>
+  <p class="hero-eyebrow" id="h-ey"><span></span>Shubh Diwali<span></span></p>
+  <div class="hero-diwali" id="h-dw">दीपावली</div>
+  <h1 class="hero-name" id="h-nm">{{NAME}}</h1>
+  <p class="hero-hindi" id="h-hi">आपको दीपावली की हार्दिक शुभकामनाएं</p>
+  <p class="hero-tag" id="h-tag">{{TAGLINE}}</p>
+  <div class="hero-badge" id="h-badge"><span class="badge-dot"></span>🪔 Festival of Lights</div>
+  <div class="scroll-cue"><div class="scroll-line"></div><p>Scroll</p></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DIYA LIGHTING -->
+<section id="diya-sec" class="z">
+  <div class="inner">
+    <span class="tag reveal">🪔 Light the Diyas</span>
+    <div class="diya-card reveal" id="diya-card">
+      <h2 class="diya-headline">Light Up Your <span style="color:var(--gold-b)">World</span></h2>
+      <p class="diya-sub">Tap each diya to light it up. Every flame represents a wish for <strong>{{NAME}}</strong> — joy, prosperity, love, health, and light in every dark corner.</p>
+      <div class="diya-row" id="diya-row">
+        <div class="diya-item" onclick="lightDiya(this,'Joy')"><div class="diya-icon">🕯️</div><div class="diya-label">Joy</div></div>
+        <div class="diya-item" onclick="lightDiya(this,'Peace')"><div class="diya-icon">🕯️</div><div class="diya-label">Peace</div></div>
+        <div class="diya-item" onclick="lightDiya(this,'Love')"><div class="diya-icon">🕯️</div><div class="diya-label">Love</div></div>
+        <div class="diya-item" onclick="lightDiya(this,'Wealth')"><div class="diya-icon">🕯️</div><div class="diya-label">Wealth</div></div>
+        <div class="diya-item" onclick="lightDiya(this,'Health')"><div class="diya-icon">🕯️</div><div class="diya-label">Health</div></div>
+      </div>
+      <div class="diya-progress">
+        <div class="diya-progress-label"><span>Wishes Lit</span><span id="diya-count">0/5</span></div>
+        <div class="diya-track"><div class="diya-fill" id="diya-fill"></div></div>
+      </div>
+      <div class="diya-msg" id="diya-msg">
+        🎆 <strong>All diyas lit!</strong> May every wish come true for {{NAME}} this Diwali and always. Shubh Diwali! 🪔
+      </div>
+      <button class="firework-btn" onclick="shootFireworks()">🎆 Launch Fireworks!</button>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DIWALI WISHES CAROUSEL -->
+<section id="wishes" class="z">
+  <div class="inner">
+    <span class="tag reveal">💌 Shubh Kamnaayein</span>
+    <h2 class="reveal" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:300;color:var(--cream);margin-bottom:.5rem;">Wishes from the <em style="font-style:italic;color:rgba(255,248,231,.45)">heart</em></h2>
+    <div class="wish-machine reveal">
+      <div class="wish-machine-top">
+        <div class="wish-screen">
+          <div>
+            <p class="wish-text" id="wish-text">Loading your wishes...</p>
+            <p class="wish-hindi" id="wish-hindi"></p>
+          </div>
+        </div>
+      </div>
+      <div class="wish-controls">
+        <button class="wish-btn prev" onclick="wishPrev()">← Pehle</button>
+        <button class="wish-btn next" onclick="wishNext()">Aage →</button>
+      </div>
+      <div class="wish-dots" id="wish-dots"></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- RANGOLI -->
+<section id="rangoli" class="z">
+  <div class="inner" style="text-align:center;">
+    <span class="tag reveal" style="justify-content:center;">🌸 Rangoli</span>
+    <h2 class="reveal" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:300;color:var(--cream);margin-bottom:2rem;">Made with <em style="font-style:italic;color:rgba(255,248,231,.45)">love & colour</em></h2>
+    <div class="rangoli-wrap reveal">
+      <svg class="rangoli-svg" viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="105" fill="none" stroke="rgba(245,158,11,.12)" stroke-width="1"/>
+        <circle cx="110" cy="110" r="80" fill="none" stroke="rgba(245,158,11,.15)" stroke-width="1"/>
+        <circle cx="110" cy="110" r="55" fill="none" stroke="rgba(234,88,12,.15)" stroke-width="1"/>
+        <!-- Petals outer -->
+        <g transform="translate(110,110)">
+          <ellipse rx="12" ry="40" fill="rgba(245,158,11,.25)" transform="rotate(0) translate(0,-65)"/>
+          <ellipse rx="12" ry="40" fill="rgba(234,88,12,.2)" transform="rotate(45) translate(0,-65)"/>
+          <ellipse rx="12" ry="40" fill="rgba(252,211,77,.25)" transform="rotate(90) translate(0,-65)"/>
+          <ellipse rx="12" ry="40" fill="rgba(245,158,11,.2)" transform="rotate(135) translate(0,-65)"/>
+          <ellipse rx="12" ry="40" fill="rgba(234,88,12,.25)" transform="rotate(180) translate(0,-65)"/>
+          <ellipse rx="12" ry="40" fill="rgba(252,211,77,.2)" transform="rotate(225) translate(0,-65)"/>
+          <ellipse rx="12" ry="40" fill="rgba(245,158,11,.25)" transform="rotate(270) translate(0,-65)"/>
+          <ellipse rx="12" ry="40" fill="rgba(234,88,12,.2)" transform="rotate(315) translate(0,-65)"/>
+          <!-- Inner petals -->
+          <ellipse rx="8" ry="25" fill="rgba(252,211,77,.3)" transform="rotate(22.5) translate(0,-42)"/>
+          <ellipse rx="8" ry="25" fill="rgba(245,158,11,.25)" transform="rotate(67.5) translate(0,-42)"/>
+          <ellipse rx="8" ry="25" fill="rgba(234,88,12,.25)" transform="rotate(112.5) translate(0,-42)"/>
+          <ellipse rx="8" ry="25" fill="rgba(252,211,77,.3)" transform="rotate(157.5) translate(0,-42)"/>
+          <ellipse rx="8" ry="25" fill="rgba(245,158,11,.25)" transform="rotate(202.5) translate(0,-42)"/>
+          <ellipse rx="8" ry="25" fill="rgba(234,88,12,.25)" transform="rotate(247.5) translate(0,-42)"/>
+          <ellipse rx="8" ry="25" fill="rgba(252,211,77,.3)" transform="rotate(292.5) translate(0,-42)"/>
+          <ellipse rx="8" ry="25" fill="rgba(245,158,11,.25)" transform="rotate(337.5) translate(0,-42)"/>
+          <!-- Dots -->
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="translate(0,-80)"/>
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="rotate(45) translate(0,-80)"/>
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="rotate(90) translate(0,-80)"/>
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="rotate(135) translate(0,-80)"/>
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="rotate(180) translate(0,-80)"/>
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="rotate(225) translate(0,-80)"/>
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="rotate(270) translate(0,-80)"/>
+          <circle r="4" fill="rgba(252,211,77,.5)" transform="rotate(315) translate(0,-80)"/>
+          <circle r="16" fill="rgba(245,158,11,.15)" stroke="rgba(252,211,77,.3)" stroke-width="1"/>
+        </g>
+      </svg>
+      <div class="rangoli-center">
+        <span class="rangoli-center-icon">🪔</span>
+        <div class="rangoli-center-text">{{NAME}}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MESSAGE -->
+<section id="message" class="z">
+  <div class="inner" style="text-align:center;">
+    <span class="tag reveal" style="justify-content:center;">🪔 A Special Wish</span>
+    <div class="msg-lantern reveal">
+      <div style="position:relative;z-index:1;">
+        <div class="lantern-icon-wrap"><div class="lantern-shine"></div><span class="lantern-icon">🏮</span></div>
+        <div class="msg-title">For {{NAME}} — With All Our Love</div>
+        <div class="msg-to">Dear {{NAME}},<br><span style="font-size:.8em;color:var(--muted)">इस दीपावली पर...</span></div>
+        <p class="msg-text" id="msg-text">{{MESSAGE}}</p>
+        <p class="msg-from" id="msg-from">— {{FROM}} 🪔</p>
+        <button class="msg-btn" id="msg-btn" onclick="openLantern()">🏮 &nbsp; Open Your Wish</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- GALLERY -->
+<section id="gallery" class="z">
+  <div class="inner">
+    <span class="tag reveal">📸 Diwali Memories</span>
+    <h2 class="reveal" style="font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,5vw,3.2rem);font-weight:300;color:var(--cream);margin-bottom:.5rem;">Every <em style="font-style:italic;color:rgba(255,248,231,.45)">festival</em>, a memory</h2>
+    <p class="reveal" style="color:var(--muted);font-size:.9rem;margin-bottom:2.5rem;">Light, love, and laughter — captured forever.</p>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<footer class="z">
+  <p class="footer-big reveal">"May your life be filled with the<br>warmth of a thousand <strong>diyas.</strong>"</p>
+  <div class="reveal" style="display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:1rem;">
+    <span style="font-size:1.5rem;animation:float 3s ease-in-out infinite;">🪔</span>
+    <span style="color:var(--muted);font-size:.85rem;font-style:italic;">Shubh Diwali, {{NAME}} 🎆</span>
+  </div>
+  <p class="footer-small reveal" style="margin-top:2rem;">Made with 🪔 by <a href="https://celebrationcraft.in">CelebrationCraft</a> · {{ORDER_ID}}</p>
+</footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+const cur=document.getElementById('cur'),curR=document.getElementById('cur-r');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function a(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;curR.style.left=rx+'px';curR.style.top=ry+'px';requestAnimationFrame(a)})();
+document.querySelectorAll('button,.diya-item,.g-tile,.diya-card,.msg-lantern,.wish-machine').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2)';curR.style.transform='translate(-50%,-50%) scale(1.5)';curR.style.borderColor='rgba(252,211,77,.9)';});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(252,211,77,.45)';});
+});
+
+// BG — EMBER PARTICLES
+(function(){
+  const c=document.getElementById('bg-canvas'),ctx=c.getContext('2d');
+  function r(){c.width=innerWidth;c.height=innerHeight;}r();window.addEventListener('resize',r);
+  const ps=[];
+  for(let i=0;i<80;i++) ps.push({x:Math.random()*innerWidth,y:innerHeight+20,r:Math.random()*2+.5,op:Math.random()*.5+.1,sp:Math.random()*.3+.1,vx:(Math.random()-.5)*.5,vy:-(Math.random()*.8+.4),life:Math.random()*200+100,maxLife:300,col:['rgba(245,158,11,','rgba(234,88,12,','rgba(252,211,77,'][Math.floor(Math.random()*3)]});
+  let t=0;
+  function d(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;p.life--;
+      if(p.life<=0){p.x=Math.random()*c.width;p.y=c.height+20;p.life=p.maxLife;p.vx=(Math.random()-.5)*.5;}
+      const alpha=p.op*(p.life/p.maxLife);
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.col+Math.max(0,alpha)+')';ctx.fill();
+    });
+    t++;requestAnimationFrame(d);
+  }
+  d();
+})();
+
+// HERO
+const htl=gsap.timeline({delay:.3});
+htl.to('#h-ey',{opacity:1,y:0,duration:.8,ease:'power3.out'})
+   .to('#h-dw',{opacity:1,duration:1.2,ease:'expo.out'},'-=.3')
+   .from('#h-dw',{scale:.6,filter:'blur(15px)'},'-=1.2')
+   .to('#h-nm',{opacity:1,y:0,duration:.8,ease:'power3.out'},'-=.6')
+   .to('#h-hi',{opacity:1,y:0,duration:.7,ease:'power3.out'},'-=.4')
+   .to('#h-tag',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.3')
+   .to('#h-badge',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.3');
+
+gsap.utils.toArray('.reveal').forEach(el=>{gsap.to(el,{opacity:1,y:0,duration:.9,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%',toggleActions:'play none none none'}});});
+
+// DIYA LIGHTING
+let litCount=0;
+function lightDiya(el,wish){
+  if(el.classList.contains('lit')) return;
+  el.classList.add('lit');
+  litCount++;
+  const fill=Math.round((litCount/5)*100);
+  document.getElementById('diya-fill').style.width=fill+'%';
+  document.getElementById('diya-count').textContent=litCount+'/5';
+  // burst
+  const rect=el.getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top;
+  for(let i=0;i<16;i++){
+    const d=document.createElement('div');
+    d.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;width:6px;height:6px;border-radius:50%;background:${['#FCD34D','#F59E0B','#EA580C','#fff'][Math.floor(Math.random()*4)]};pointer-events:none;z-index:10001;`;
+    document.body.appendChild(d);
+    const a=(i/16)*Math.PI*2,dist=40+Math.random()*60;
+    gsap.to(d,{x:Math.cos(a)*dist,y:Math.sin(a)*dist-Math.random()*50,opacity:0,duration:.8,ease:'power3.out',onComplete:()=>d.remove()});
+  }
+  if(litCount===5){
+    document.getElementById('diya-msg').style.display='block';
+    gsap.from('#diya-msg',{opacity:0,y:10,duration:.6,ease:'power3.out'});
+    setTimeout(shootFireworks,500);
+  }
+}
+
+// FIREWORKS
+const fwCanvas=document.getElementById('firework-canvas');
+const fwCtx=fwCanvas.getContext('2d');
+function shootFireworks(){
+  fwCanvas.width=innerWidth;fwCanvas.height=innerHeight;
+  const particles=[];
+  const colors=['#FCD34D','#F59E0B','#EA580C','#DC2626','#fff','#FF6B00'];
+  for(let f=0;f<8;f++){
+    setTimeout(()=>{
+      const x=100+Math.random()*(innerWidth-200);
+      const y=50+Math.random()*(innerHeight/2-50);
+      for(let i=0;i<60;i++){
+        const a=Math.random()*Math.PI*2;
+        const spd=2+Math.random()*6;
+        particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:60+Math.random()*40,maxLife:100,color:colors[Math.floor(Math.random()*colors.length)],r:1.5+Math.random()*2});
+      }
+    },f*300);
+  }
+  let animFW;
+  function draw(){
+    fwCtx.fillStyle='rgba(10,5,0,.15)';fwCtx.fillRect(0,0,fwCanvas.width,fwCanvas.height);
+    particles.forEach((p,i)=>{
+      p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.life--;
+      if(p.life<=0){particles.splice(i,1);return;}
+      fwCtx.globalAlpha=p.life/p.maxLife;
+      fwCtx.beginPath();fwCtx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      fwCtx.fillStyle=p.color;fwCtx.fill();
+    });
+    fwCtx.globalAlpha=1;
+    if(particles.length>0)animFW=requestAnimationFrame(draw);
+    else{fwCtx.clearRect(0,0,fwCanvas.width,fwCanvas.height);}
+  }
+  draw();
+}
+
+// WISHES
+const wishes=[
+  {text:'"May the festival of lights bring brightness to every corner of your life, {{NAME}}."',hindi:'रोशनी हो हर ओर आपके जीवन में।'},
+  {text:'"May Lakshmi bless your home with wealth, health and endless happiness."',hindi:'लक्ष्मी जी की कृपा सदा बनी रहे।'},
+  {text:'"This Diwali, may every dream you carry finally find its light."',hindi:'आपके हर सपने को रोशनी मिले।'},
+  {text:'"{{MESSAGE}}"',hindi:'दिल से शुभकामनाएं — {{FROM}}'},
+  {text:'"Wishing you a Diwali as radiant as your spirit, {{NAME}}."',hindi:'आपकी दिवाली मुबारक हो! 🪔'},
+];
+let wIdx=0;
+function buildWishDots(){
+  const d=document.getElementById('wish-dots');d.innerHTML='';
+  wishes.forEach((_,i)=>{const dot=document.createElement('div');dot.className='wish-dot'+(i===0?' active':'');dot.onclick=()=>{wIdx=i;updateWish();};d.appendChild(dot);});
+}
+function updateWish(){
+  const t=document.getElementById('wish-text'),h=document.getElementById('wish-hindi');
+  t.classList.add('fade');h.classList.add('fade');
+  setTimeout(()=>{t.textContent=wishes[wIdx].text;h.textContent=wishes[wIdx].hindi;t.classList.remove('fade');h.classList.remove('fade');},400);
+  document.querySelectorAll('.wish-dot').forEach((d,i)=>d.classList.toggle('active',i===wIdx));
+}
+function wishNext(){wIdx=(wIdx+1)%wishes.length;updateWish();}
+function wishPrev(){wIdx=(wIdx-1+wishes.length)%wishes.length;updateWish();}
+buildWishDots();updateWish();
+
+// MESSAGE
+function openLantern(){
+  document.getElementById('msg-btn').style.display='none';
+  document.getElementById('msg-text').style.display='block';
+  document.getElementById('msg-from').style.display='block';
+  gsap.from('#msg-text,#msg-from',{opacity:0,y:20,duration:.8,ease:'power3.out',stagger:.2});
+  const colors=['#FCD34D','#F59E0B','#EA580C','#fff'];
+  const rect=document.querySelector('.msg-lantern').getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  for(let i=0;i<30;i++){
+    const d=document.createElement('div');
+    d.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;width:7px;height:7px;border-radius:50%;background:${colors[Math.floor(Math.random()*colors.length)]};pointer-events:none;z-index:10001;`;
+    document.body.appendChild(d);
+    const a=(i/30)*Math.PI*2,dist=80+Math.random()*130;
+    gsap.to(d,{x:Math.cos(a)*dist,y:Math.sin(a)*dist-Math.random()*80,opacity:0,scale:Math.random()*2+.5,duration:1+Math.random()*.5,ease:'power3.out',onComplete:()=>d.remove()});
+  }
+  setTimeout(shootFireworks,600);
+}
+
+// GALLERY
+(function(){
+  const grid=document.getElementById('gallery-grid');
+  const items=[
+    {icon:'🪔',label:'Diya Night'},{icon:'🎆',label:'Fireworks'},{icon:'🌸',label:'Rangoli'},
+    {icon:'🏮',label:'Lanterns'},{icon:'🙏',label:'Puja'},{icon:'🍬',label:'Mithai'},
+    {icon:'👨‍👩‍👧',label:'Family Time'},{icon:'✨',label:'Sparklers'},{icon:'🎁',label:'Gifts'},
+    {icon:'🌙',label:'Festival Night'},{icon:'🕌',label:'Temple Visit'},{icon:'💛',label:'Golden Light'},
+    {icon:'🪅',label:'Celebration'},{icon:'🎊',label:'Togetherness'},{icon:'🌟',label:'Prosperity'},
+    {icon:'🏡',label:'Home Decor'},{icon:'📸',label:'Family Photos'},{icon:'🎵',label:'Festival Songs'},
+    {icon:'🌺',label:'Flower Decor'},{icon:'💫',label:'Pure Joy'},{icon:'🪔',label:'Always Bright'},
+  ];
+  items.forEach((m,i)=>{
+    const t=document.createElement('div');t.className='g-tile';
+    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${m.icon}</span><span class="g-label">${m.label}</span>`;
+    t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.2)';curR.style.transform='translate(-50%,-50%) scale(1.6)';curR.style.borderColor='rgba(252,211,77,.9)';});
+    t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(252,211,77,.45)';});
+    grid.appendChild(t);
+  });
+  ScrollTrigger.create({trigger:'#gallery-grid',start:'top 82%',onEnter:()=>{gsap.to('.g-tile',{opacity:1,scale:1,duration:.55,ease:'back.out(1.8)',stagger:{each:.055,grid:'auto',from:'start'}});}});
+})();
+window.addEventListener('scroll',()=>{const el=document.getElementById('h-dw');if(el)el.style.transform=`translateY(${scrollY*.22}px)`;});
+</script>
+</body>
+</html>

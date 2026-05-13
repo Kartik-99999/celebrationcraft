@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Welcome, Little One 🌙 — {{PARENT1}} & {{PARENT2}}</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{
+  --bg:#04060A;--bg2:#060A0F;--bg3:#080D15;
+  --lavender:#A78BFA;--lav-b:#C4B5FD;--lav-g:rgba(167,139,250,.35);--lav-s:rgba(167,139,250,.1);
+  --pink:#F472B6;--mint:#34D399;--gold:#FCD34D;
+  --cream:#F0EDF8;--muted:rgba(240,237,248,.45);--muted2:rgba(240,237,248,.22);
+  --border:rgba(167,139,250,.12);--r:16px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;overflow-x:hidden;cursor:none;}
+#cur{width:8px;height:8px;background:var(--lav-b);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 12px var(--lav-g),0 0 28px var(--lav-g);transition:transform .1s;}
+#cur-r{width:32px;height:32px;border:1px solid rgba(196,181,253,.4);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .14s ease;}
+@media(max-width:768px){#cur,#cur-r{display:none;}body{cursor:auto;}}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");pointer-events:none;z-index:9997;opacity:.4;}
+#bg-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+#confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:10000;display:none;}
+.z{position:relative;z-index:2;}
+.inner{max-width:900px;margin:0 auto;}
+.reveal{opacity:0;transform:translateY(28px);}
+.divider{height:1px;background:linear-gradient(to right,transparent,rgba(167,139,250,.2),transparent);position:relative;z-index:2;}
+.tag{display:inline-flex;align-items:center;gap:.4rem;font-family:'Syne',sans-serif;font-size:.64rem;letter-spacing:.3em;text-transform:uppercase;color:var(--lav-b);padding:.35rem .9rem;border:1px solid rgba(196,181,253,.3);border-radius:100px;background:var(--lav-s);margin-bottom:1.5rem;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes breathe{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.4}50%{transform:translate(-50%,-50%) scale(1.25);opacity:.9}}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes shimmer{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes starFloat{0%,100%{transform:translateY(0) rotate(0deg);opacity:.6}50%{transform:translateY(-20px) rotate(10deg);opacity:1}}
+@keyframes moonGlow{0%,100%{text-shadow:0 0 20px rgba(196,181,253,.3)}50%{text-shadow:0 0 40px rgba(196,181,253,.8),0 0 80px rgba(167,139,250,.4)}}
+@keyframes dropLine{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+@keyframes heartbeat{0%,100%{transform:scale(1)}14%{transform:scale(1.3)}28%{transform:scale(1)}42%{transform:scale(1.2)}70%{transform:scale(1)}}
+@keyframes reveal-pop{0%{transform:scale(0) rotate(-15deg);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+
+/* FLOATING STARS */
+.floating-star{position:fixed;pointer-events:none;font-size:1rem;animation:starFloat var(--dur,6s) ease-in-out var(--del,0s) infinite;opacity:.4;}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3rem 1.5rem;position:relative;overflow:hidden;}
+.hero-glow{position:absolute;width:700px;height:700px;background:radial-gradient(ellipse,rgba(167,139,250,.07),transparent 70%);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%);animation:breathe 7s ease-in-out infinite;pointer-events:none;}
+.hero-ring{position:absolute;border-radius:50%;border:1px dashed rgba(167,139,250,.1);top:50%;left:50%;pointer-events:none;}
+.hero-moon{font-size:clamp(4rem,10vw,7rem);display:block;animation:moonGlow 3s ease-in-out infinite;margin-bottom:1rem;position:relative;z-index:1;}
+.hero-eyebrow{font-family:'Syne',sans-serif;font-size:.65rem;letter-spacing:.5em;text-transform:uppercase;color:var(--lav-b);opacity:0;margin-bottom:1rem;display:flex;align-items:center;justify-content:center;gap:.8rem;}
+.hero-eyebrow span{width:28px;height:1px;background:var(--lav-b);opacity:.5;display:block;}
+.hero-welcome{font-family:'Cormorant Garamond',serif;font-size:clamp(2.5rem,8vw,6rem);font-weight:300;line-height:.88;color:var(--cream);opacity:0;letter-spacing:-.01em;}
+.hero-name{font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,5vw,4rem);font-weight:300;font-style:italic;color:var(--lav-b);opacity:0;margin-top:.4rem;}
+.hero-parents{font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--muted);opacity:0;margin-top:.7rem;letter-spacing:.1em;}
+.hero-due{font-family:'Syne',sans-serif;font-size:.82rem;color:var(--lav-b);opacity:0;margin-top:.5rem;letter-spacing:.06em;}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.45rem 1.2rem;border-radius:100px;background:var(--lav-s);border:1px solid rgba(167,139,250,.3);font-family:'Syne',sans-serif;font-size:.65rem;color:var(--lav-b);margin-top:2rem;opacity:0;letter-spacing:.06em;}
+.badge-dot{width:6px;height:6px;border-radius:50%;background:var(--lav-b);animation:heartbeat 1.5s ease-in-out infinite;}
+.scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;opacity:0;animation:fIn 1s 5s forwards;}
+@keyframes fIn{to{opacity:1}}
+.scroll-line{width:1px;height:44px;background:linear-gradient(to bottom,var(--lav-b),transparent);animation:dropLine 2s ease-in-out infinite;}
+.scroll-cue p{font-family:'Syne',sans-serif;font-size:.58rem;letter-spacing:.25em;text-transform:uppercase;color:var(--muted2);}
+
+/* HEARTBEAT MONITOR */
+#heartbeat{background:var(--bg2);}
+.hb-card{padding:2.5rem;border-radius:20px;background:linear-gradient(135deg,rgba(167,139,250,.06),var(--bg2));border:1px solid rgba(167,139,250,.2);position:relative;overflow:hidden;}
+.hb-card::before{content:'';position:absolute;top:-60px;right:-60px;width:250px;height:250px;background:radial-gradient(circle,rgba(244,114,182,.1),transparent 70%);border-radius:50%;}
+.hb-headline{font-family:'Cormorant Garamond',serif;font-size:clamp(1.6rem,4vw,2.8rem);font-weight:400;color:var(--cream);margin-bottom:.5rem;}
+.hb-sub{color:var(--muted);font-size:.9rem;line-height:1.7;margin-bottom:1.5rem;}
+.hb-sub strong{color:var(--lav-b);}
+.hb-heart{font-size:3rem;display:block;margin:0 auto .8rem;animation:heartbeat 1.2s ease-in-out infinite;}
+.ecg-wrap{height:70px;position:relative;overflow:hidden;margin:1rem 0;}
+.ecg-svg{width:100%;height:100%;}
+.ecg-path-pink{fill:none;stroke:var(--pink);stroke-width:1.8;stroke-dasharray:1000;stroke-dashoffset:1000;filter:drop-shadow(0 0 5px var(--pink));}
+.ecg-path-lav{fill:none;stroke:var(--lavender);stroke-width:1.8;stroke-dasharray:1000;stroke-dashoffset:1000;filter:drop-shadow(0 0 5px var(--lavender));opacity:.6;}
+.ecg-path.animate{animation:ecgDraw 2.5s ease-in-out forwards;}
+@keyframes ecgDraw{to{stroke-dashoffset:0}}
+.hb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.5rem;}
+.hb-stat{text-align:center;padding:1rem;background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.15);border-radius:12px;}
+.hb-stat-val{font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:var(--lav-b);line-height:1;}
+.hb-stat-label{font-family:'DM Sans',sans-serif;font-size:.65rem;color:var(--muted);letter-spacing:.08em;margin-top:.3rem;text-transform:uppercase;}
+
+/* GENDER REVEAL */
+#reveal{background:var(--bg);}
+.reveal-card{max-width:640px;margin:2rem auto 0;padding:3rem 2.5rem;border-radius:24px;text-align:center;background:linear-gradient(135deg,rgba(167,139,250,.05),var(--bg));border:1px solid rgba(167,139,250,.2);position:relative;overflow:hidden;}
+.reveal-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(167,139,250,.08),transparent 60%);}
+.reveal-q{font-family:'Cormorant Garamond',serif;font-size:clamp(1.2rem,3vw,1.8rem);font-style:italic;color:var(--cream);margin-bottom:1.5rem;position:relative;z-index:1;}
+.reveal-options{display:flex;gap:1rem;justify-content:center;margin-bottom:1.5rem;position:relative;z-index:1;flex-wrap:wrap;}
+.reveal-opt{padding:1rem 2rem;border-radius:100px;font-family:'Syne',sans-serif;font-size:.85rem;font-weight:700;letter-spacing:.08em;cursor:none;border:2px solid;transition:all .3s;position:relative;overflow:hidden;}
+.reveal-opt.boy{background:rgba(59,130,246,.1);border-color:rgba(96,165,250,.4);color:#60A5FA;}
+.reveal-opt.boy:hover{background:rgba(59,130,246,.2);box-shadow:0 0 24px rgba(59,130,246,.3);}
+.reveal-opt.girl{background:rgba(244,114,182,.1);border-color:rgba(244,114,182,.4);color:var(--pink);}
+.reveal-opt.girl:hover{background:rgba(244,114,182,.2);box-shadow:0 0 24px rgba(244,114,182,.3);}
+.reveal-opt.surprise{background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.4);color:var(--lav-b);}
+.reveal-opt.surprise:hover{background:rgba(167,139,250,.2);box-shadow:0 0 24px rgba(167,139,250,.3);}
+.reveal-result{display:none;animation:reveal-pop .6s cubic-bezier(.34,1.56,.64,1) forwards;}
+.reveal-result.open{display:block;}
+.reveal-result-emoji{font-size:4rem;display:block;margin-bottom:.8rem;}
+.reveal-result-text{font-family:'Cormorant Garamond',serif;font-size:clamp(1.4rem,3vw,2rem);font-style:italic;color:var(--cream);}
+.reveal-result-sub{font-family:'DM Sans',sans-serif;font-size:.85rem;color:var(--muted);margin-top:.5rem;line-height:1.6;}
+
+/* COUNTDOWN MILESTONES */
+#milestones{background:var(--bg2);}
+.milestone-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-top:2rem;}
+.milestone-card{padding:1.5rem;border-radius:16px;background:rgba(167,139,250,.04);border:1px solid rgba(167,139,250,.15);text-align:center;opacity:0;transform:translateY(20px);transition:all .3s;}
+.milestone-card:hover{border-color:rgba(196,181,253,.3);background:rgba(167,139,250,.08);}
+.milestone-icon{font-size:2.2rem;display:block;margin-bottom:.7rem;}
+.milestone-week{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--lav-b);line-height:1;margin-bottom:.3rem;}
+.milestone-title{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;color:var(--cream);margin-bottom:.3rem;}
+.milestone-desc{font-family:'DM Sans',sans-serif;font-size:.72rem;color:var(--muted);line-height:1.5;}
+
+/* MESSAGE REVEAL */
+#message{background:var(--bg);}
+.msg-capsule{max-width:640px;margin:2rem auto 0;padding:2.5rem;border-radius:20px;background:linear-gradient(135deg,rgba(167,139,250,.05),var(--bg));border:1px solid rgba(167,139,250,.18);position:relative;text-align:center;}
+.msg-capsule::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(167,139,250,.06),transparent 60%);}
+.msg-icon-wrap{position:relative;display:inline-block;margin-bottom:1.5rem;}
+.msg-icon{font-size:4rem;display:block;animation:float 3.5s ease-in-out infinite;}
+.msg-shine{position:absolute;inset:0;background:radial-gradient(circle,rgba(167,139,250,.2),transparent 70%);animation:spin 4s linear infinite;border-radius:50%;}
+.msg-title{font-family:'Syne',sans-serif;font-size:.64rem;letter-spacing:.4em;text-transform:uppercase;color:var(--lav-b);margin-bottom:.8rem;}
+.msg-to{font-family:'Cormorant Garamond',serif;font-size:clamp(1.3rem,3vw,2rem);font-style:italic;color:var(--cream);margin-bottom:1rem;}
+.msg-text{font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,2.5vw,1.35rem);font-style:italic;color:var(--muted);line-height:1.8;margin-bottom:.8rem;display:none;}
+.msg-from{font-family:'DM Sans',sans-serif;font-size:.82rem;color:var(--lav-b);font-weight:500;display:none;}
+.msg-btn{margin-top:1.5rem;padding:.85rem 2.2rem;background:linear-gradient(135deg,rgba(167,139,250,.2),rgba(167,139,250,.08));border:1.5px solid rgba(196,181,253,.5);border-radius:100px;color:var(--lav-b);font-family:'Syne',sans-serif;font-size:.84rem;letter-spacing:.12em;text-transform:uppercase;cursor:none;box-shadow:0 0 20px rgba(167,139,250,.2);transition:all .3s;position:relative;overflow:hidden;}
+.msg-btn::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(167,139,250,.2),transparent 70%);animation:shimmer 2.5s ease-in-out infinite;}
+.msg-btn:hover{box-shadow:0 0 35px rgba(167,139,250,.4);transform:scale(1.03);}
+
+/* NURSERY GALLERY */
+#gallery{background:var(--bg2);}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px;}
+.g-tile{aspect-ratio:1;border-radius:16px;background:linear-gradient(145deg,rgba(167,139,250,.045),rgba(255,255,255,.018));border:1px solid rgba(167,139,250,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;position:relative;overflow:hidden;cursor:none;opacity:0;transform:scale(.82);transition:border-color .3s,box-shadow .3s;}
+.g-tile::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(167,139,250,.07),transparent 55%);opacity:0;transition:opacity .35s;}
+.g-tile:hover::before{opacity:1;}
+.g-tile::after{content:'';position:absolute;top:-60%;left:-60%;width:60%;height:200%;background:linear-gradient(to right,transparent,rgba(255,255,255,.06),transparent);transform:skewX(-20deg);transition:left .55s ease;}
+.g-tile:hover::after{left:160%;}
+.g-tile:hover{border-color:rgba(196,181,253,.4);box-shadow:0 8px 28px rgba(0,0,0,.45),0 0 20px rgba(167,139,250,.12);z-index:2;}
+.g-num{font-family:'Syne',sans-serif;font-size:.65rem;font-weight:600;letter-spacing:.18em;color:rgba(196,181,253,.4);position:absolute;top:.7rem;left:.85rem;}
+.g-icon{font-size:1.9rem;position:relative;z-index:1;}
+.g-label{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;padding:0 .6rem;position:relative;z-index:1;line-height:1.3;}
+@media(max-width:640px){.gallery-grid{grid-template-columns:repeat(3,1fr);gap:10px;}}
+
+/* FOOTER */
+footer{position:relative;z-index:2;text-align:center;padding:5rem 2rem;border-top:1px solid var(--border);}
+.footer-big{font-family:'Cormorant Garamond',serif;font-size:clamp(1.5rem,5vw,3rem);font-style:italic;color:var(--cream);line-height:1.4;margin-bottom:1.5rem;}
+.footer-big strong{-webkit-text-fill-color:transparent;background:linear-gradient(135deg,var(--lav-b),#fff);-webkit-background-clip:text;background-clip:text;font-style:normal;}
+.footer-small{font-family:'DM Sans',sans-serif;font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--muted2);margin-top:1rem;}
+.footer-small a{color:var(--lav-b);text-decoration:none;}
+</style>
+</head>
+<body>
+<div id="cur"></div><div id="cur-r"></div>
+<canvas id="bg-canvas"></canvas>
+<canvas id="confetti-canvas"></canvas>
+
+<!-- FLOATING STARS -->
+<div id="stars-wrap"></div>
+
+<!-- HERO -->
+<section id="hero" class="z">
+  <div class="hero-glow"></div>
+  <div class="hero-ring" style="width:500px;height:500px;animation:spin 50s linear infinite;"></div>
+  <div class="hero-ring" style="width:720px;height:720px;animation:spin 80s linear infinite reverse;opacity:.06;"></div>
+
+  <span class="hero-moon z">🌙</span>
+  <p class="hero-eyebrow" id="h-ey"><span></span>A New Star Is Born<span></span></p>
+  <h1 class="hero-welcome" id="h-wl">Welcome,<br>Little One</h1>
+  <p class="hero-name" id="h-nm">{{BABY_NAME}}</p>
+  <p class="hero-parents" id="h-pr">{{PARENT1}} & {{PARENT2}} are over the moon</p>
+  <p class="hero-due" id="h-due">Due: {{DUE_DATE}} &nbsp;·&nbsp; {{OCCASION}}</p>
+  <div class="hero-badge" id="h-badge"><span class="badge-dot"></span>A New Chapter Begins</div>
+  <div class="scroll-cue"><div class="scroll-line"></div><p>Scroll</p></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HEARTBEAT MONITOR -->
+<section id="heartbeat" class="z">
+  <div class="inner">
+    <span class="tag reveal">💓 Vitals Check</span>
+    <div class="hb-card reveal" id="hb-card">
+      <h2 class="hb-headline">The <span style="color:var(--pink)">Heartbeat</span> That Changed Everything</h2>
+      <p class="hb-sub">The moment you heard it — <strong>that tiny flutter</strong> — the whole world shifted. Two heartbeats became three. And nothing has been the same since.</p>
+      <span class="hb-heart">💜</span>
+      <div class="ecg-wrap">
+        <svg class="ecg-svg" viewBox="0 0 800 70" preserveAspectRatio="none">
+          <path class="ecg-path-pink ecg-path" id="ecg1" d="M0,35 L70,35 L85,35 L95,8 L105,62 L115,5 L128,62 L138,35 L220,35 L240,35 L250,8 L260,62 L270,5 L283,62 L293,35 L375,35 L395,35 L405,8 L415,62 L425,5 L438,62 L448,35 L530,35 L550,35 L560,8 L570,62 L580,5 L593,62 L603,35 L685,35 L705,35 L715,8 L725,62 L735,5 L748,62 L758,35 L800,35"/>
+          <path class="ecg-path-lav ecg-path" id="ecg2" d="M0,42 L80,42 L95,42 L105,20 L115,65 L125,12 L135,65 L145,42 L230,42 L250,42 L260,20 L270,65 L280,12 L290,65 L300,42 L385,42 L405,42 L415,20 L425,65 L435,12 L445,65 L455,42 L540,42 L560,42 L570,20 L580,65 L590,12 L600,65 L610,42 L695,42 L715,42 L725,20 L735,65 L745,12 L755,65 L765,42 L800,42"/>
+        </svg>
+      </div>
+      <div class="hb-stats">
+        <div class="hb-stat"><div class="hb-stat-val">💜</div><div class="hb-stat-label">Heartbeats Detected</div></div>
+        <div class="hb-stat"><div class="hb-stat-val">9</div><div class="hb-stat-label">Months of Love</div></div>
+        <div class="hb-stat"><div class="hb-stat-val">∞</div><div class="hb-stat-label">Joy Level</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- GENDER REVEAL INTERACTIVE -->
+<section id="reveal" class="z">
+  <div class="inner" style="text-align:center;">
+    <span class="tag reveal" style="justify-content:center;">🎀 The Big Question</span>
+    <h2 class="reveal" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:300;color:var(--cream);margin-bottom:.5rem;">What do <em style="font-style:italic;color:rgba(240,237,248,.45)">you think?</em></h2>
+    <p class="reveal" style="color:var(--muted);font-size:.9rem;margin-bottom:2rem;">Cast your guess before the big reveal!</p>
+    <div class="reveal-card reveal">
+      <div style="position:relative;z-index:1;">
+        <p class="reveal-q">{{PARENT1}} & {{PARENT2}} are expecting...<br>What's your prediction? 🤔</p>
+        <div class="reveal-options" id="reveal-opts">
+          <button class="reveal-opt boy" onclick="makeGuess('boy')">👦 Boy</button>
+          <button class="reveal-opt girl" onclick="makeGuess('girl')">👧 Girl</button>
+          <button class="reveal-opt surprise" onclick="makeGuess('surprise')">🌟 Surprise!</button>
+        </div>
+        <div class="reveal-result" id="reveal-result">
+          <span class="reveal-result-emoji" id="reveal-emoji">🎉</span>
+          <div class="reveal-result-text" id="reveal-text">Lovely guess!</div>
+          <div class="reveal-result-sub" id="reveal-sub">Whatever the answer, this baby is already the most loved little one in the world.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MILESTONE COUNTDOWN -->
+<section id="milestones" class="z">
+  <div class="inner">
+    <span class="tag reveal">🌱 Growing Milestones</span>
+    <h2 class="reveal" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:300;color:var(--cream);margin-bottom:.5rem;">Every <em style="font-style:italic;color:rgba(240,237,248,.45)">tiny moment</em> ahead</h2>
+    <div class="milestone-grid" id="milestone-grid"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- MESSAGE -->
+<section id="message" class="z">
+  <div class="inner" style="text-align:center;">
+    <span class="tag reveal" style="justify-content:center;">💌 A Letter to the Little One</span>
+    <div class="msg-capsule reveal">
+      <div style="position:relative;z-index:1;">
+        <div class="msg-icon-wrap"><div class="msg-shine"></div><span class="msg-icon">🌙</span></div>
+        <div class="msg-title">For You, Little Star</div>
+        <div class="msg-to">Dear {{BABY_NAME}},</div>
+        <p class="msg-text" id="msg-text">{{MESSAGE}}</p>
+        <p class="msg-from" id="msg-from">— {{FROM}}, with all the love in the universe 💜</p>
+        <button class="msg-btn" id="msg-btn" onclick="openLetter()">🌙 &nbsp; Open Your Letter</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- NURSERY GALLERY -->
+<section id="gallery" class="z">
+  <div class="inner">
+    <span class="tag reveal">📸 The Nursery of Memories</span>
+    <h2 class="reveal" style="font-family:'Cormorant Garamond',serif;font-size:clamp(1.8rem,5vw,3.2rem);font-weight:300;color:var(--cream);margin-bottom:.5rem;">Before you arrived, <em style="font-style:italic;color:rgba(240,237,248,.45)">we prepared</em></h2>
+    <p class="reveal" style="color:var(--muted);font-size:.9rem;margin-bottom:2.5rem;">Every frame filled with love, long before you got here.</p>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<footer class="z">
+  <p class="footer-big reveal">"In our arms, in our hearts —<br><strong>welcome home, little one.</strong>"</p>
+  <div class="reveal" style="display:flex;align-items:center;justify-content:center;gap:.5rem;margin-top:1rem;">
+    <span style="font-size:1.5rem;animation:heartbeat 1.5s ease-in-out infinite;">💜</span>
+    <span style="color:var(--muted);font-size:.85rem;font-style:italic;">{{PARENT1}} & {{PARENT2}} — forever changed</span>
+  </div>
+  <p class="footer-small reveal" style="margin-top:2rem;">Made with 💜 by <a href="https://celebrationcraft.in">CelebrationCraft</a> · {{ORDER_ID}}</p>
+</footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+const cur=document.getElementById('cur'),curR=document.getElementById('cur-r');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function a(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;curR.style.left=rx+'px';curR.style.top=ry+'px';requestAnimationFrame(a)})();
+document.querySelectorAll('button,.hb-card,.reveal-card,.msg-capsule,.g-tile,.milestone-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2)';curR.style.transform='translate(-50%,-50%) scale(1.5)';curR.style.borderColor='rgba(196,181,253,.9)';});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(196,181,253,.4)';});
+});
+
+// FLOATING STARS
+(function(){
+  const w=document.getElementById('stars-wrap');
+  const emojis=['⭐','✨','🌟','💫','🌙','⭐'];
+  for(let i=0;i<15;i++){
+    const s=document.createElement('div');s.className='floating-star';
+    s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--dur:${5+Math.random()*6}s;--del:${Math.random()*5}s;font-size:${0.6+Math.random()*.8}rem;position:fixed;pointer-events:none;`;
+    w.appendChild(s);
+  }
+})();
+
+// BG — NEBULA PARTICLES
+(function(){
+  const c=document.getElementById('bg-canvas'),ctx=c.getContext('2d');
+  function r(){c.width=innerWidth;c.height=innerHeight;}r();window.addEventListener('resize',r);
+  const ps=[];
+  for(let i=0;i<120;i++) ps.push({x:Math.random()*99999,y:Math.random()*99999,r:Math.random()*1.5+.3,op:Math.random()*.4+.05,sp:Math.random()*.3+.1,vy:-(Math.random()*.3+.1),type:Math.floor(Math.random()*3)});
+  let t=0;
+  function d(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(p=>{
+      p.op+=Math.sin(t*p.sp*.007)*.003;p.op=Math.max(.03,Math.min(.5,p.op));
+      p.y+=p.vy;if(p.y<-10)p.y=c.height+10;
+      const cols=['rgba(167,139,250,','rgba(244,114,182,','rgba(232,237,245,'];
+      const ops=[p.op,p.op*.7,p.op*.4];
+      ctx.beginPath();ctx.arc(p.x%c.width,p.y%c.height,p.r,0,Math.PI*2);
+      ctx.fillStyle=cols[p.type]+ops[p.type]+')';ctx.fill();
+    });
+    t++;requestAnimationFrame(d);
+  }
+  d();
+})();
+
+// HERO
+const htl=gsap.timeline({delay:.3});
+htl.to('#h-ey',{opacity:1,y:0,duration:.8,ease:'power3.out'})
+   .to('#h-wl',{opacity:1,y:0,duration:.9,ease:'power3.out'},'-=.4')
+   .to('#h-nm',{opacity:1,y:0,duration:.8,ease:'power3.out'},'-=.5')
+   .to('#h-pr',{opacity:1,y:0,duration:.7,ease:'power3.out'},'-=.4')
+   .to('#h-due',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.3')
+   .to('#h-badge',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.3');
+
+gsap.utils.toArray('.reveal').forEach(el=>{gsap.to(el,{opacity:1,y:0,duration:.9,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%',toggleActions:'play none none none'}});});
+
+// ECG
+ScrollTrigger.create({trigger:'#hb-card',start:'top 75%',onEnter:()=>{
+  document.getElementById('ecg1').classList.add('animate');
+  setTimeout(()=>document.getElementById('ecg2').classList.add('animate'),400);
+}});
+
+// GENDER REVEAL
+function makeGuess(type){
+  document.getElementById('reveal-opts').style.display='none';
+  const result=document.getElementById('reveal-result');
+  result.classList.add('open');
+  const responses={
+    boy:{emoji:'👦💙',text:"A little boy? How wonderful!",sub:"Blue confetti incoming! Whatever it is, this baby is already so loved."},
+    girl:{emoji:'👧💗',text:"A little girl? How beautiful!",sub:"Pink everything! Whatever it is, this baby is already the whole world."},
+    surprise:{emoji:'🌟✨',text:"A wonderful surprise!",sub:"The best kind! Whatever awaits, this little one is already so deeply loved."}
+  };
+  const r=responses[type];
+  document.getElementById('reveal-emoji').textContent=r.emoji;
+  document.getElementById('reveal-text').textContent=r.text;
+  document.getElementById('reveal-sub').textContent=r.sub;
+  gsap.from('#reveal-result',{opacity:0,scale:.8,duration:.6,ease:'back.out(1.7)'});
+  launchConfetti(type);
+}
+
+// MILESTONES
+(function(){
+  const grid=document.getElementById('milestone-grid');
+  const items=[
+    {icon:'👁️',week:'Week 8',title:'Eyes forming',desc:'Tiny eyelids begin to develop. Already preparing to see the world.'},
+    {icon:'💓',week:'Week 12',title:'First heartbeat',desc:'The sound that changes everything. Strong and steady.'},
+    {icon:'🤲',week:'Week 16',title:'Tiny hands',desc:'Little fingers forming, ready to hold yours someday.'},
+    {icon:'👂',week:'Week 20',title:'Hears your voice',desc:'Your voice is already their favorite sound in the world.'},
+    {icon:'🦶',week:'Week 28',title:'First kicks',desc:'Hello from the inside! Those little feet making themselves known.'},
+    {icon:'🌙',week:'Week 40',title:'Ready to arrive',desc:'The world is ready. We\'re ready. Come meet us, little one.'},
+  ];
+  items.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='milestone-card';
+    d.innerHTML=`<span class="milestone-icon">${m.icon}</span><div class="milestone-week">${m.week}</div><div class="milestone-title">${m.title}</div><div class="milestone-desc">${m.desc}</div>`;
+    grid.appendChild(d);
+    ScrollTrigger.create({trigger:grid,start:'top 85%',onEnter:()=>{
+      setTimeout(()=>{gsap.to(d,{opacity:1,y:0,duration:.6,ease:'back.out(1.5)'});},i*120);
+    }});
+  });
+})();
+
+// MESSAGE
+function openLetter(){
+  document.getElementById('msg-btn').style.display='none';
+  document.getElementById('msg-text').style.display='block';
+  document.getElementById('msg-from').style.display='block';
+  gsap.from('#msg-text,#msg-from',{opacity:0,y:20,duration:.8,ease:'power3.out',stagger:.2});
+  const colors=['#A78BFA','#C4B5FD','#F472B6','#FCD34D','#fff'];
+  const rect=document.querySelector('.msg-capsule').getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  for(let i=0;i<30;i++){
+    const d=document.createElement('div');
+    d.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;width:7px;height:7px;border-radius:50%;background:${colors[Math.floor(Math.random()*colors.length)]};pointer-events:none;z-index:10001;`;
+    document.body.appendChild(d);
+    const a=(i/30)*Math.PI*2,dist=80+Math.random()*130;
+    gsap.to(d,{x:Math.cos(a)*dist,y:Math.sin(a)*dist-Math.random()*80,opacity:0,scale:Math.random()*2+.5,duration:1+Math.random()*.5,ease:'power3.out',onComplete:()=>d.remove()});
+  }
+  setTimeout(()=>launchConfetti('surprise'),600);
+}
+
+// GALLERY
+(function(){
+  const grid=document.getElementById('gallery-grid');
+  const items=[
+    {icon:'🛏️',label:'Nursery Ready'},{icon:'👶',label:'First Onesie'},{icon:'🧸',label:'First Teddy'},
+    {icon:'📸',label:'Ultrasound'},{icon:'🎀',label:'Baby Shower'},{icon:'🍼',label:'First Bottle'},
+    {icon:'🌙',label:'Moon Mobile'},{icon:'👣',label:'Tiny Footprints'},{icon:'💜',label:'All the Love'},
+    {icon:'🎁',label:'First Gifts'},{icon:'📖',label:'First Book'},{icon:'🌈',label:'Rainbow Days'},
+    {icon:'🤱',label:'First Hold'},{icon:'😴',label:'First Sleep'},{icon:'🎵',label:'Lullabies'},
+    {icon:'🌸',label:'First Spring'},{icon:'⭐',label:'Wish Upon Stars'},{icon:'🦋',label:'New Life'},
+    {icon:'🌿',label:'Growing Daily'},{icon:'💫',label:'Pure Magic'},{icon:'🌙',label:'Goodnight Moon'},
+  ];
+  items.forEach((m,i)=>{
+    const t=document.createElement('div');t.className='g-tile';
+    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${m.icon}</span><span class="g-label">${m.label}</span>`;
+    t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.2)';curR.style.transform='translate(-50%,-50%) scale(1.6)';curR.style.borderColor='rgba(196,181,253,.9)';});
+    t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(196,181,253,.4)';});
+    grid.appendChild(t);
+  });
+  ScrollTrigger.create({trigger:'#gallery-grid',start:'top 82%',onEnter:()=>{gsap.to('.g-tile',{opacity:1,scale:1,duration:.55,ease:'back.out(1.8)',stagger:{each:.055,grid:'auto',from:'start'}});}});
+})();
+
+// CONFETTI
+const cC=document.getElementById('confetti-canvas'),cCtx=cC.getContext('2d');
+let pieces=[],running=false;
+function launchConfetti(type){
+  cC.width=innerWidth;cC.height=innerHeight;cC.style.display='block';pieces=[];
+  const palettes={
+    boy:['#3B82F6','#60A5FA','#93C5FD','#BFDBFE','#fff'],
+    girl:['#F472B6','#F9A8D4','#FCD34D','#FBCFE8','#fff'],
+    surprise:['#A78BFA','#C4B5FD','#F472B6','#FCD34D','#34D399','#fff'],
+  };
+  const cols=palettes[type]||palettes.surprise;
+  for(let i=0;i<220;i++) pieces.push({x:Math.random()*cC.width,y:-20-Math.random()*300,w:5+Math.random()*9,h:3+Math.random()*5,color:cols[Math.floor(Math.random()*cols.length)],rot:Math.random()*Math.PI*2,rotSp:(Math.random()-.5)*.18,sx:(Math.random()-.5)*4,sy:2.5+Math.random()*4.5,op:1});
+  if(!running){running=true;animConf();}
+  setTimeout(()=>{running=false;cC.style.display='none';},5500);
+}
+function animConf(){
+  if(!running)return;cCtx.clearRect(0,0,cC.width,cC.height);
+  pieces.forEach(p=>{p.x+=p.sx;p.y+=p.sy;p.rot+=p.rotSp;if(p.y>cC.height+20){p.y=-20;p.x=Math.random()*cC.width;}cCtx.save();cCtx.globalAlpha=p.op;cCtx.translate(p.x,p.y);cCtx.rotate(p.rot);cCtx.fillStyle=p.color;cCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cCtx.restore();});
+  requestAnimationFrame(animConf);
+}
+window.addEventListener('scroll',()=>{const el=document.querySelector('.hero-moon');if(el)el.style.transform=`translateY(${scrollY*.15}px)`;});
+</script>
+</body>
+</html>

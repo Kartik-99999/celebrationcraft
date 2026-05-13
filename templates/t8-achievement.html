@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{{NAME}} — Achievement Unlocked 🏆</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root{
+  --bg:#05080A;--bg2:#080D10;--bg3:#0C1318;
+  --green:#00FF88;--green-d:#10B981;--green-g:rgba(0,255,136,.35);--green-s:rgba(0,255,136,.08);
+  --gold:#FFD700;--gold-s:rgba(255,215,0,.1);
+  --blue:#00BFFF;--purple:#9B59FF;--red:#FF3355;
+  --cream:#E8F4F8;--muted:rgba(232,244,248,.45);--muted2:rgba(232,244,248,.22);
+  --border:rgba(0,255,136,.12);--r:8px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--cream);font-family:'DM Sans',sans-serif;overflow-x:hidden;cursor:none;}
+#cur{width:4px;height:20px;background:var(--green);position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 12px var(--green-g);transition:transform .1s;}
+#cur-r{width:28px;height:28px;border:1px solid rgba(0,255,136,.4);border-radius:2px;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .13s ease;}
+@media(max-width:768px){#cur,#cur-r{display:none;}body{cursor:auto;}}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,255,136,.012) 4px);pointer-events:none;z-index:9997;}
+#bg-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+#confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:10000;display:none;}
+.z{position:relative;z-index:2;}
+.inner{max-width:900px;margin:0 auto;}
+.reveal{opacity:0;transform:translateY(24px);}
+.divider{height:1px;background:linear-gradient(to right,transparent,rgba(0,255,136,.2),transparent);position:relative;z-index:2;}
+.tag{display:inline-flex;align-items:center;gap:.4rem;font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--green);padding:.35rem .9rem;border:1px solid rgba(0,255,136,.3);border-radius:4px;background:var(--green-s);margin-bottom:1.5rem;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.1}}
+@keyframes scanline{0%{transform:translateY(-100%)}100%{transform:translateY(100vh)}}
+@keyframes glitch{0%,90%,100%{transform:none;opacity:1}92%{transform:translate(-3px,1px);opacity:.8}94%{transform:translate(3px,-1px);opacity:.8}96%{transform:none;opacity:1}}
+@keyframes pulse-green{0%,100%{box-shadow:0 0 0 0 rgba(0,255,136,.4)}50%{box-shadow:0 0 0 8px rgba(0,255,136,0)}}
+@keyframes levelUp{0%{transform:scale(1) translateY(0);opacity:1}50%{transform:scale(1.3) translateY(-20px);opacity:1}100%{transform:scale(1) translateY(-40px);opacity:0}}
+@keyframes shimmer{0%,100%{opacity:0}50%{opacity:1}}
+@keyframes dropLine{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes rotate3d{0%{transform:rotateY(0deg)}100%{transform:rotateY(360deg)}}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3rem 1.5rem;position:relative;overflow:hidden;}
+.hero-grid{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 59px,rgba(0,255,136,.03) 60px),repeating-linear-gradient(0deg,transparent,transparent 59px,rgba(0,255,136,.03) 60px);pointer-events:none;}
+.hero-scanline{position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(to right,transparent,rgba(0,255,136,.3),transparent);animation:scanline 4s linear infinite;pointer-events:none;}
+.hero-corner{position:absolute;width:40px;height:40px;pointer-events:none;}
+.hero-corner.tl{top:2rem;left:2rem;border-top:2px solid var(--green);border-left:2px solid var(--green);}
+.hero-corner.tr{top:2rem;right:2rem;border-top:2px solid var(--green);border-right:2px solid var(--green);}
+.hero-corner.bl{bottom:4rem;left:2rem;border-bottom:2px solid var(--green);border-left:2px solid var(--green);}
+.hero-corner.br{bottom:4rem;right:2rem;border-bottom:2px solid var(--green);border-right:2px solid var(--green);}
+.hero-unlock{font-family:'Space Mono',monospace;font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--green);opacity:0;margin-bottom:.8rem;display:flex;align-items:center;justify-content:center;gap:.6rem;}
+.unlock-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 1s ease-in-out infinite;box-shadow:0 0 10px var(--green);}
+.hero-trophy{font-size:clamp(4rem,10vw,7rem);display:block;opacity:0;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 20px rgba(255,215,0,.5));}
+.hero-title{font-family:'Syne',sans-serif;font-size:clamp(2rem,7vw,5.5rem);font-weight:800;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1px var(--green);opacity:0;animation:glitch 4s ease-in-out infinite;line-height:.9;}
+.hero-title-fill{position:absolute;left:50%;transform:translateX(-50%);font-family:'Syne',sans-serif;font-size:clamp(2rem,7vw,5.5rem);font-weight:800;letter-spacing:-.04em;color:var(--green);filter:blur(25px);opacity:.25;pointer-events:none;line-height:.9;top:0;white-space:nowrap;}
+.hero-name{font-family:'Syne',sans-serif;font-size:clamp(1.5rem,4vw,3.5rem);font-weight:700;color:var(--cream);opacity:0;margin-top:.5rem;}
+.hero-achievement{font-family:'Space Mono',monospace;font-size:clamp(.7rem,1.5vw,.85rem);color:var(--muted);opacity:0;margin-top:.5rem;letter-spacing:.06em;}
+.hero-chips{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem;opacity:0;}
+.hchip{padding:.3rem .8rem;border-radius:4px;font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:.1em;border:1px solid;}
+.hchip.g{background:var(--green-s);border-color:rgba(0,255,136,.3);color:var(--green);}
+.hchip.b{background:rgba(0,191,255,.08);border-color:rgba(0,191,255,.25);color:var(--blue);}
+.hchip.p{background:rgba(155,89,255,.08);border-color:rgba(155,89,255,.25);color:var(--purple);}
+.scroll-cue{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;opacity:0;animation:fIn 1s 5s forwards;}
+@keyframes fIn{to{opacity:1}}
+.scroll-line{width:1px;height:44px;background:linear-gradient(to bottom,var(--green),transparent);animation:dropLine 2s ease-in-out infinite;}
+.scroll-cue p{font-family:'Space Mono',monospace;font-size:.56rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted2);}
+
+/* XP SYSTEM */
+#xp{background:var(--bg2);}
+.xp-terminal{padding:2rem;border-radius:var(--r);background:rgba(0,0,0,.4);border:1px solid rgba(0,255,136,.15);font-family:'Space Mono',monospace;}
+.xp-header{display:flex;align-items:center;gap:.8rem;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid rgba(255,255,255,.05);}
+.xp-avatar{width:56px;height:56px;border-radius:4px;background:linear-gradient(135deg,var(--green-d),#059669);display:flex;align-items:center;justify-content:center;font-size:1.6rem;border:2px solid var(--green);box-shadow:0 0 20px var(--green-g);}
+.xp-player{flex:1;}
+.xp-player-name{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--cream);}
+.xp-player-title{font-size:.62rem;color:var(--green);letter-spacing:.12em;text-transform:uppercase;margin-top:.15rem;}
+.xp-level-badge{padding:.3rem .8rem;border-radius:4px;background:linear-gradient(135deg,var(--gold),#B8860B);font-family:'Syne',sans-serif;font-size:.75rem;font-weight:700;color:#000;}
+/* XP Bars */
+.xp-bars{display:flex;flex-direction:column;gap:1rem;margin-bottom:1.5rem;}
+.xp-bar-row{display:flex;flex-direction:column;gap:.35rem;}
+.xp-bar-label{display:flex;justify-content:space-between;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;}
+.xp-bar-track{height:8px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;}
+.xp-bar-fill{height:100%;border-radius:2px;width:0%;transition:width 1.5s cubic-bezier(.34,1.2,.64,1);}
+/* SKILL TREE */
+.skill-tree{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.8rem;margin-top:1.5rem;}
+.skill-node{padding:.9rem;border-radius:var(--r);border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02);text-align:center;cursor:none;transition:all .25s;position:relative;overflow:hidden;}
+.skill-node:hover,.skill-node.active{border-color:rgba(0,255,136,.4);background:var(--green-s);}
+.skill-node::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--green);transform:scaleX(0);transition:transform .3s;}
+.skill-node.active::before{transform:scaleX(1);}
+.skill-icon{font-size:1.6rem;display:block;margin-bottom:.4rem;}
+.skill-name{font-family:'Syne',sans-serif;font-size:.72rem;font-weight:600;color:var(--cream);margin-bottom:.15rem;}
+.skill-level{font-size:.58rem;color:var(--green);letter-spacing:.08em;}
+/* BOSS BATTLE */
+.boss-section{margin-top:1.5rem;padding:1.2rem;background:rgba(255,51,85,.06);border:1px solid rgba(255,51,85,.2);border-radius:var(--r);}
+.boss-title{font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin-bottom:.8rem;display:flex;align-items:center;gap:.5rem;}
+.boss-title::before{content:'⚔️';}
+.boss-hp-track{height:12px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden;margin:.5rem 0;}
+.boss-hp-fill{height:100%;width:100%;border-radius:2px;background:linear-gradient(to right,var(--red),#FF6B35);box-shadow:0 0 12px rgba(255,51,85,.5);transition:width 1.5s ease;}
+.boss-defeated{display:none;font-family:'Syne',sans-serif;font-size:.82rem;color:var(--green);margin-top:.5rem;font-weight:600;}
+
+/* ACHIEVEMENTS GALLERY */
+#achievements{background:var(--bg);}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin-top:2rem;}
+.ach-card{padding:1.3rem;border-radius:var(--r);border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02);opacity:0;transform:scale(.88);transition:all .3s;cursor:none;position:relative;}
+.ach-card:hover{border-color:var(--green);background:var(--green-s);transform:scale(1.02) translateY(-2px)!important;}
+.ach-card.gold{border-color:rgba(255,215,0,.3);background:rgba(255,215,0,.04);}
+.ach-card.gold:hover{border-color:var(--gold);background:var(--gold-s);}
+.ach-card::before{content:'UNLOCKED';position:absolute;top:.5rem;right:.6rem;font-family:'Space Mono',monospace;font-size:.48rem;letter-spacing:.1em;color:var(--green);opacity:.5;}
+.ach-card.gold::before{color:var(--gold);}
+.ach-icon{font-size:2rem;display:block;margin-bottom:.7rem;}
+.ach-title{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;color:var(--cream);margin-bottom:.25rem;}
+.ach-desc{font-size:.68rem;color:var(--muted);line-height:1.5;}
+.ach-xp{font-family:'Space Mono',monospace;font-size:.6rem;color:var(--green);margin-top:.5rem;letter-spacing:.08em;}
+.ach-card.gold .ach-xp{color:var(--gold);}
+
+/* TROPHY REVEAL */
+#trophy{background:var(--bg2);}
+.trophy-card{max-width:640px;margin:2rem auto 0;padding:2.5rem;border-radius:var(--r);text-align:center;background:rgba(0,0,0,.3);border:1px solid rgba(255,215,0,.2);position:relative;overflow:hidden;}
+.trophy-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at top,rgba(255,215,0,.06),transparent 60%);}
+.trophy-3d{font-size:5rem;display:block;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 0 30px rgba(255,215,0,.6));cursor:none;transition:all .4s;}
+.trophy-3d:hover{filter:drop-shadow(0 0 50px rgba(255,215,0,.9));transform:scale(1.15);}
+.trophy-label{font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:.7rem;}
+.trophy-name{font-family:'Syne',sans-serif;font-size:clamp(1.3rem,3vw,2rem);font-weight:800;color:var(--cream);margin-bottom:.8rem;}
+.trophy-msg{font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--muted);line-height:1.8;display:none;}
+.trophy-from{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--green);margin-top:.7rem;display:none;}
+.trophy-btn{margin-top:1.5rem;padding:.82rem 2rem;background:linear-gradient(135deg,rgba(255,215,0,.2),rgba(255,215,0,.08));border:1.5px solid rgba(255,215,0,.5);border-radius:4px;color:var(--gold);font-family:'Space Mono',monospace;font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;cursor:none;transition:all .3s;position:relative;overflow:hidden;}
+.trophy-btn::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,215,0,.15),transparent 70%);animation:shimmer 2.5s ease-in-out infinite;}
+.trophy-btn:hover{box-shadow:0 0 30px rgba(255,215,0,.4);transform:scale(1.03);}
+
+/* GALLERY */
+#gallery{background:var(--bg);}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;}
+.g-tile{aspect-ratio:1;border-radius:var(--r);background:rgba(0,255,136,.02);border:1px solid rgba(0,255,136,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;position:relative;overflow:hidden;cursor:none;opacity:0;transform:scale(.88);transition:border-color .3s,box-shadow .3s;}
+.g-tile::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,255,136,.06),transparent 55%);opacity:0;transition:opacity .35s;}
+.g-tile:hover::before{opacity:1;}
+.g-tile:hover{border-color:rgba(0,255,136,.4);box-shadow:0 0 20px rgba(0,255,136,.12);z-index:2;}
+.g-num{font-family:'Space Mono',monospace;font-size:.5rem;letter-spacing:.12em;color:rgba(0,255,136,.35);position:absolute;top:.5rem;left:.6rem;}
+.g-icon{font-size:1.9rem;position:relative;z-index:1;}
+.g-label{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;padding:0 .5rem;position:relative;z-index:1;line-height:1.3;}
+@media(max-width:640px){.gallery-grid{grid-template-columns:repeat(3,1fr);gap:8px;}}
+
+/* FOOTER */
+footer{position:relative;z-index:2;text-align:center;padding:4rem 2rem;border-top:1px solid var(--border);}
+.footer-terminal{max-width:480px;margin:0 auto 2rem;background:rgba(0,0,0,.4);border:1px solid rgba(0,255,136,.18);border-radius:var(--r);padding:1.4rem;text-align:left;}
+.ft-line{font-family:'Space Mono',monospace;font-size:.7rem;line-height:2;color:var(--muted);}
+.ft-prompt{color:var(--green);}
+.ft-val{color:var(--gold);}
+.ft-cursor{display:inline-block;width:8px;height:1em;background:var(--green);animation:blink .8s ease-in-out infinite;vertical-align:middle;}
+.footer-small{font-family:'DM Sans',sans-serif;font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted2);}
+.footer-small a{color:var(--green);text-decoration:none;}
+</style>
+</head>
+<body>
+<div id="cur"></div><div id="cur-r"></div>
+<canvas id="bg-canvas"></canvas>
+<canvas id="confetti-canvas"></canvas>
+
+<!-- HERO -->
+<section id="hero" class="z">
+  <div class="hero-grid"></div>
+  <div class="hero-scanline"></div>
+  <div class="hero-corner tl"></div><div class="hero-corner tr"></div>
+  <div class="hero-corner bl"></div><div class="hero-corner br"></div>
+
+  <div class="hero-unlock" id="h-ul"><span class="unlock-dot"></span>ACHIEVEMENT UNLOCKED<span class="unlock-dot"></span></div>
+  <span class="hero-trophy" id="h-tr">🏆</span>
+  <div style="position:relative;display:inline-block;">
+    <div class="hero-title-fill" aria-hidden="true">{{ACHIEVEMENT}}</div>
+    <div class="hero-title" id="h-tt">{{ACHIEVEMENT}}</div>
+  </div>
+  <h1 class="hero-name" id="h-nm">{{NAME}}</h1>
+  <p class="hero-achievement" id="h-ach">// {{TAGLINE}}</p>
+  <div class="hero-chips" id="h-chips">
+    <span class="hchip g"><span style="width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block;animation:blink 1.2s ease-in-out infinite;margin-right:.3rem;"></span>LEGENDARY</span>
+    <span class="hchip b">LVL MAX</span>
+    <span class="hchip p">{{OCCASION}}</span>
+  </div>
+  <div class="scroll-cue"><div class="scroll-line"></div><p>Scroll</p></div>
+</section>
+
+<div class="divider"></div>
+
+<!-- XP SYSTEM -->
+<section id="xp" class="z">
+  <div class="inner">
+    <span class="tag reveal">⚡ Player Stats</span>
+    <h2 class="reveal" style="font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:800;color:var(--cream);margin-bottom:2rem;">{{NAME}}'s <span style="color:var(--green)">Final Stats</span></h2>
+    <div class="xp-terminal reveal" id="xp-terminal">
+      <!-- Player Card -->
+      <div class="xp-header">
+        <div class="xp-avatar">🏆</div>
+        <div class="xp-player">
+          <div class="xp-player-name">{{NAME}}</div>
+          <div class="xp-player-title">{{ACHIEVEMENT}} · Class: LEGEND</div>
+        </div>
+        <div class="xp-level-badge">LVL MAX</div>
+      </div>
+      <!-- XP Bars -->
+      <div class="xp-bars" id="xp-bars">
+        <div class="xp-bar-row">
+          <div class="xp-bar-label"><span style="color:var(--green)">Dedication</span><span style="color:var(--muted)">98/100</span></div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" style="background:linear-gradient(to right,var(--green-d),var(--green));" data-w="98"></div></div>
+        </div>
+        <div class="xp-bar-row">
+          <div class="xp-bar-label"><span style="color:var(--blue)">Intelligence</span><span style="color:var(--muted)">95/100</span></div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" style="background:linear-gradient(to right,#0080FF,var(--blue));" data-w="95"></div></div>
+        </div>
+        <div class="xp-bar-row">
+          <div class="xp-bar-label"><span style="color:var(--purple)">Hustle</span><span style="color:var(--muted)">100/100</span></div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" style="background:linear-gradient(to right:#7B2FFF,var(--purple));" data-w="100"></div></div>
+        </div>
+        <div class="xp-bar-row">
+          <div class="xp-bar-label"><span style="color:var(--gold)">Charisma</span><span style="color:var(--muted)">97/100</span></div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" style="background:linear-gradient(to right:#B8860B,var(--gold));" data-w="97"></div></div>
+        </div>
+        <div class="xp-bar-row">
+          <div class="xp-bar-label"><span style="color:var(--red)">Resilience</span><span style="color:var(--muted)">99/100</span></div>
+          <div class="xp-bar-track"><div class="xp-bar-fill" style="background:linear-gradient(to right:#CC0022,var(--red));" data-w="99"></div></div>
+        </div>
+      </div>
+      <!-- Skill Tree -->
+      <div style="font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted2);margin-bottom:.8rem;">// Skill Tree</div>
+      <div class="skill-tree" id="skill-tree">
+        <div class="skill-node active"><span class="skill-icon">🧠</span><div class="skill-name">Mastermind</div><div class="skill-level">MAX LEVEL</div></div>
+        <div class="skill-node active"><span class="skill-icon">⚡</span><div class="skill-name">Speed Run</div><div class="skill-level">MAX LEVEL</div></div>
+        <div class="skill-node active"><span class="skill-icon">🎯</span><div class="skill-name">Precision</div><div class="skill-level">MAX LEVEL</div></div>
+        <div class="skill-node active"><span class="skill-icon">🛡️</span><div class="skill-name">Unbreakable</div><div class="skill-level">MAX LEVEL</div></div>
+        <div class="skill-node active"><span class="skill-icon">🌟</span><div class="skill-name">Legendary</div><div class="skill-level">UNLOCKED</div></div>
+      </div>
+      <!-- Boss Battle -->
+      <div class="boss-section">
+        <div class="boss-title">BOSS DEFEATED: {{BOSS_NAME}}</div>
+        <div style="display:flex;justify-content:space-between;font-size:.6rem;letter-spacing:.1em;margin-bottom:.3rem;"><span style="color:var(--muted)">{{BOSS_NAME}} HP</span><span id="boss-hp-label" style="color:var(--red)">100%</span></div>
+        <div class="boss-hp-track"><div class="boss-hp-fill" id="boss-hp"></div></div>
+        <div class="boss-defeated" id="boss-defeated">✓ BOSS DEFEATED — {{NAME}} WINS 🏆</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ACHIEVEMENTS -->
+<section id="achievements" class="z">
+  <div class="inner">
+    <span class="tag reveal">🏅 Achievement Log</span>
+    <h2 class="reveal" style="font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:800;color:var(--cream);margin-bottom:.5rem;">Badges <span style="color:var(--green)">Earned</span></h2>
+    <div class="ach-grid" id="ach-grid"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- TROPHY REVEAL -->
+<section id="trophy" class="z">
+  <div class="inner" style="text-align:center;">
+    <span class="tag reveal" style="justify-content:center;">🏆 Grand Prize</span>
+    <h2 class="reveal" style="font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:800;color:var(--cream);margin-bottom:2rem;">Your <span style="color:var(--gold)">Final Reward</span></h2>
+    <div class="trophy-card reveal">
+      <div style="position:relative;z-index:1;">
+        <span class="trophy-3d" onclick="claimTrophy()">🏆</span>
+        <div class="trophy-label" style="margin-top:1rem;">Grand Achievement Trophy</div>
+        <div class="trophy-name">{{NAME}} — {{ACHIEVEMENT}}</div>
+        <p class="trophy-msg" id="trophy-msg">{{MESSAGE}}</p>
+        <p class="trophy-from" id="trophy-from">— {{FROM}} 🏆</p>
+        <button class="trophy-btn" id="trophy-btn" onclick="claimTrophy()">[ CLAIM TROPHY ]</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- GALLERY -->
+<section id="gallery" class="z">
+  <div class="inner">
+    <span class="tag reveal">📸 Memory Archive</span>
+    <h2 class="reveal" style="font-family:'Syne',sans-serif;font-size:clamp(1.8rem,4vw,3rem);font-weight:800;color:var(--cream);margin-bottom:2.5rem;">The <span style="color:var(--green)">Journey</span> Log</h2>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<footer class="z">
+  <div class="footer-terminal reveal">
+    <div class="ft-line"><span class="ft-prompt">$ </span>query --player="{{NAME}}"</div>
+    <div class="ft-line"><span class="ft-prompt">$ </span>achievement: <span class="ft-val">"{{ACHIEVEMENT}}"</span></div>
+    <div class="ft-line"><span class="ft-prompt">$ </span>status: <span class="ft-val">LEGENDARY ✓</span></div>
+    <div class="ft-line"><span class="ft-prompt">$ </span>message: <span class="ft-val">"We're proud of you."</span></div>
+    <div class="ft-line"><span class="ft-prompt">$ </span>_<span class="ft-cursor"></span></div>
+  </div>
+  <p class="footer-small reveal">Made with 🏆 by <a href="https://celebrationcraft.in">CelebrationCraft</a> · {{ORDER_ID}}</p>
+</footer>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+const cur=document.getElementById('cur'),curR=document.getElementById('cur-r');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+(function a(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;curR.style.left=rx+'px';curR.style.top=ry+'px';requestAnimationFrame(a)})();
+document.querySelectorAll('button,.skill-node,.ach-card,.g-tile,.trophy-3d').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(3) rotate(45deg)';curR.style.transform='translate(-50%,-50%) scale(1.5)';curR.style.borderColor='rgba(0,255,136,.9)';});
+  el.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(0,255,136,.4)';});
+});
+
+// BG — DATA STREAM
+(function(){
+  const c=document.getElementById('bg-canvas'),ctx=c.getContext('2d');
+  function r(){c.width=innerWidth;c.height=innerHeight;}r();window.addEventListener('resize',r);
+  const cols=Math.floor(innerWidth/20);
+  const drops=Array.from({length:cols},()=>Math.random()*innerHeight);
+  function d(){
+    ctx.fillStyle='rgba(5,8,10,.08)';ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle='rgba(0,255,136,.35)';ctx.font='12px Space Mono';
+    drops.forEach((y,i)=>{
+      const ch=Math.random()<.5?'0':'1';
+      ctx.fillText(ch,i*20,y);
+      if(y>c.height&&Math.random()>.975)drops[i]=0;
+      else drops[i]=y+12;
+    });
+    requestAnimationFrame(d);
+  }
+  d();
+})();
+
+// HERO
+const htl=gsap.timeline({delay:.3});
+htl.to('#h-ul',{opacity:1,y:0,duration:.7,ease:'power2.out'})
+   .to('#h-tr',{opacity:1,duration:.6,ease:'power3.out'},'-=.2')
+   .to('#h-tt',{opacity:1,duration:.8,ease:'power3.out'},'-=.3')
+   .to('#h-nm',{opacity:1,y:0,duration:.7,ease:'power3.out'},'-=.4')
+   .to('#h-ach',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.3')
+   .to('#h-chips',{opacity:1,y:0,duration:.6,ease:'power3.out'},'-=.3');
+
+gsap.utils.toArray('.reveal').forEach(el=>{gsap.to(el,{opacity:1,y:0,duration:.85,ease:'power3.out',scrollTrigger:{trigger:el,start:'top 88%',toggleActions:'play none none none'}});});
+
+// XP BARS + BOSS
+ScrollTrigger.create({trigger:'#xp-terminal',start:'top 75%',onEnter:()=>{
+  document.querySelectorAll('.xp-bar-fill').forEach(el=>{setTimeout(()=>{el.style.width=el.dataset.w+'%';},200);});
+  // Boss HP drain
+  setTimeout(()=>{
+    const hp=document.getElementById('boss-hp');
+    const lbl=document.getElementById('boss-hp-label');
+    let hpVal=100;
+    const timer=setInterval(()=>{
+      hpVal-=2;if(hpVal<=0){hpVal=0;clearInterval(timer);
+        hp.style.width='0%';lbl.textContent='0% — DEFEATED!';lbl.style.color='var(--green)';
+        document.getElementById('boss-defeated').style.display='block';
+        gsap.from('#boss-defeated',{opacity:0,scale:.8,duration:.5,ease:'back.out(1.7)'});
+        setTimeout(launchConfetti,300);
+      }
+      hp.style.width=hpVal+'%';lbl.textContent=hpVal+'%';
+    },40);
+  },1500);
+}});
+
+// ACHIEVEMENTS
+(function(){
+  const grid=document.getElementById('ach-grid');
+  const achs=[
+    {icon:'🎯',title:'Sharpshooter',desc:'Never missed a deadline. Not once.',xp:'+500 XP',gold:false},
+    {icon:'🌙',title:'Night Owl',desc:'3AM grind sessions: mastered.',xp:'+300 XP',gold:false},
+    {icon:'🧠',title:'Big Brain',desc:'Figured it out when no one else could.',xp:'+800 XP',gold:true},
+    {icon:'⚡',title:'Speed Run',desc:'Done before anyone even started.',xp:'+400 XP',gold:false},
+    {icon:'🛡️',title:'Unkillable',desc:'Took every hit and still won.',xp:'+600 XP',gold:false},
+    {icon:'🤝',title:'Team MVP',desc:'Made everyone around them better.',xp:'+450 XP',gold:false},
+    {icon:'🌟',title:'LEGENDARY',desc:'Rare. Exceptional. Irreplaceable.',xp:'+9999 XP',gold:true},
+    {icon:'🏆',title:'Final Boss',desc:'Defeated every challenge thrown.',xp:'+MAX XP',gold:true},
+  ];
+  achs.forEach((a,i)=>{
+    const d=document.createElement('div');d.className='ach-card'+(a.gold?' gold':'');
+    d.innerHTML=`<span class="ach-icon">${a.icon}</span><div class="ach-title">${a.title}</div><div class="ach-desc">${a.desc}</div><div class="ach-xp">${a.xp}</div>`;
+    d.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2)';});
+    d.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';});
+    grid.appendChild(d);
+  });
+  ScrollTrigger.create({trigger:'#ach-grid',start:'top 82%',onEnter:()=>{
+    gsap.to('.ach-card',{opacity:1,scale:1,duration:.5,ease:'back.out(1.7)',stagger:{each:.07,from:'start'}});
+  }});
+})();
+
+// TROPHY
+function claimTrophy(){
+  document.getElementById('trophy-btn').style.display='none';
+  document.getElementById('trophy-msg').style.display='block';
+  document.getElementById('trophy-from').style.display='block';
+  gsap.from('#trophy-msg,#trophy-from',{opacity:0,y:20,duration:.8,ease:'power3.out',stagger:.2});
+  const rect=document.querySelector('.trophy-card').getBoundingClientRect();
+  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  const cols=['#FFD700','#00FF88','#9B59FF','#00BFFF','#fff'];
+  for(let i=0;i<35;i++){
+    const d=document.createElement('div');
+    d.style.cssText=`position:fixed;left:${cx}px;top:${cy}px;width:8px;height:8px;border-radius:${Math.random()>.5?'50%':'2px'};background:${cols[Math.floor(Math.random()*cols.length)]};pointer-events:none;z-index:10001;`;
+    document.body.appendChild(d);
+    const a=(i/35)*Math.PI*2,dist=100+Math.random()*150;
+    gsap.to(d,{x:Math.cos(a)*dist,y:Math.sin(a)*dist-Math.random()*100,opacity:0,scale:Math.random()*2+.5,duration:1.2+Math.random()*.5,ease:'power3.out',onComplete:()=>d.remove()});
+  }
+  setTimeout(launchConfetti,400);
+}
+
+// GALLERY
+(function(){
+  const grid=document.getElementById('gallery-grid');
+  const items=[
+    {icon:'🌅',label:'Day One'},{icon:'📚',label:'Study Arc'},{icon:'☕',label:'Fuel Source'},
+    {icon:'💻',label:'Deep Work'},{icon:'🎯',label:'Goals Set'},{icon:'⚡',label:'Breakthroughs'},
+    {icon:'🤝',label:'Alliances'},{icon:'🌙',label:'Late Nights'},{icon:'📊',label:'Results'},
+    {icon:'🏃',label:'The Grind'},{icon:'🧗',label:'Climbing'},{icon:'🌟',label:'Shine Moments'},
+    {icon:'🎭',label:'Plot Twists'},{icon:'🛡️',label:'Battles Won'},{icon:'💡',label:'Eureka!'},
+    {icon:'📸',label:'Milestones'},{icon:'🔥',label:'On Fire'},{icon:'🌈',label:'Turning Point'},
+    {icon:'🥇',label:'First Place'},{icon:'🎊',label:'Celebration'},{icon:'🏆',label:'CHAMPION'},
+  ];
+  items.forEach((m,i)=>{
+    const t=document.createElement('div');t.className='g-tile';
+    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${m.icon}</span><span class="g-label">${m.label}</span>`;
+    t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.5) rotate(45deg)';curR.style.borderColor='rgba(0,255,136,.9)';});
+    t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(0,255,136,.4)';});
+    grid.appendChild(t);
+  });
+  ScrollTrigger.create({trigger:'#gallery-grid',start:'top 82%',onEnter:()=>{gsap.to('.g-tile',{opacity:1,scale:1,duration:.5,ease:'back.out(1.8)',stagger:{each:.05,grid:'auto',from:'start'}});}});
+})();
+
+// CONFETTI
+const cC=document.getElementById('confetti-canvas'),cCtx=cC.getContext('2d');
+let pieces=[],running=false;
+function launchConfetti(){
+  cC.width=innerWidth;cC.height=innerHeight;cC.style.display='block';pieces=[];
+  const cols=['#00FF88','#FFD700','#9B59FF','#00BFFF','#FF3355','#fff'];
+  for(let i=0;i<220;i++) pieces.push({x:Math.random()*cC.width,y:-20-Math.random()*300,w:4+Math.random()*8,h:2+Math.random()*4,color:cols[Math.floor(Math.random()*cols.length)],rot:Math.random()*Math.PI*2,rotSp:(Math.random()-.5)*.2,sx:(Math.random()-.5)*5,sy:2.5+Math.random()*5,op:1});
+  if(!running){running=true;animConf();}
+  setTimeout(()=>{running=false;cC.style.display='none';},5000);
+}
+function animConf(){
+  if(!running)return;cCtx.clearRect(0,0,cC.width,cC.height);
+  pieces.forEach(p=>{p.x+=p.sx;p.y+=p.sy;p.rot+=p.rotSp;if(p.y>cC.height+20){p.y=-20;p.x=Math.random()*cC.width;}cCtx.save();cCtx.globalAlpha=p.op;cCtx.translate(p.x,p.y);cCtx.rotate(p.rot);cCtx.fillStyle=p.color;cCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cCtx.restore();});
+  requestAnimationFrame(animConf);
+}
+window.addEventListener('scroll',()=>{const el=document.getElementById('h-tr');if(el)el.style.transform=`translateY(${scrollY*.12}px)`;});
+</script>
+</body>
+</html>
