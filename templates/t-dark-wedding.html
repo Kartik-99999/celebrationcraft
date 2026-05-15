@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{NAME}} | CelebrationCraft Wedding</title>
+    
+    <!-- FONTS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- GSAP CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root {
+            --bg-deep: #0B0105;
+            --bg-card: rgba(255, 255, 255, 0.03);
+            --accent: #F43F5E;
+            --accent-glow: rgba(244, 63, 94, 0.4);
+            --text-main: #FDE2E4;
+            --text-dim: rgba(253, 226, 228, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --font-serif: 'Cormorant Garamond', serif;
+            --font-sans: 'DM Sans', sans-serif;
+            --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        html, body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-sans);
+            overflow-x: hidden;
+            width: 100%;
+            cursor: none; /* Custom cursor used */
+        }
+
+        /* NOISE OVERLAY */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9997;
+            opacity: 0.45;
+        }
+
+        /* CUSTOM CURSOR */
+        #cur {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+        }
+        #cur-r {
+            width: 36px;
+            height: 36px;
+            border: 1.5px solid var(--accent);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px var(--accent-glow);
+            transition: width 0.3s, height 0.3s, background 0.3s;
+        }
+
+        /* HIDDEN ON MOBILE */
+        @media (max-width: 768px) {
+            #cur, #cur-r { display: none; }
+            body { cursor: auto; }
+        }
+
+        /* CANVAS LAYERS */
+        #petals-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+        }
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            display: none;
+            z-index: 10002;
+            pointer-events: none;
+        }
+
+        /* TYPOGRAPHY */
+        h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; }
+        p { line-height: 1.6; }
+        .reveal { opacity: 0; transform: translateY(28px); }
+
+        /* HERO SECTION */
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            padding: 0 20px;
+        }
+
+        #h-eyebrow {
+            font-size: clamp(0.9rem, 2vw, 1.1rem);
+            text-transform: uppercase;
+            letter-spacing: 0.4em;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        #h-main {
+            font-size: clamp(4rem, 15vw, 10rem);
+            line-height: 0.9;
+            margin-bottom: 1rem;
+            opacity: 0;
+            filter: blur(20px);
+        }
+
+        #h-name {
+            font-size: clamp(1.5rem, 5vw, 3rem);
+            font-family: var(--font-serif);
+            font-style: italic;
+            margin-bottom: 2rem;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        #h-tag {
+            font-size: clamp(1rem, 2.5vw, 1.4rem);
+            color: var(--text-dim);
+            max-width: 600px;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        #h-badge {
+            margin-top: 3rem;
+            padding: 12px 28px;
+            border: 1px solid var(--glass-border);
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            font-size: 0.85rem;
+            letter-spacing: 0.1em;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .scroll-cue {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            opacity: 0.5;
+        }
+        .scroll-line {
+            width: 1px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--accent), transparent);
+            position: relative;
+            overflow: hidden;
+        }
+        .scroll-line::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            animation: scrollLine 2s infinite;
+        }
+        @keyframes scrollLine {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        /* SECTION COMMON */
+        section {
+            padding: 120px 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 5;
+        }
+        .sec-head {
+            text-align: center;
+            margin-bottom: 80px;
+        }
+        .sec-head h2 {
+            font-size: clamp(2.5rem, 8vw, 4.5rem);
+            margin-bottom: 1rem;
+        }
+        .sec-head span {
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            font-size: 0.9rem;
+        }
+
+        /* VOW MACHINE (INTERACTIVE CAROUSEL) */
+        .vow-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            height: 450px;
+            perspective: 1000px;
+        }
+        .vow-card {
+            position: absolute;
+            inset: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 60px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: var(--transition);
+            opacity: 0;
+            pointer-events: none;
+            transform: rotateY(15deg) translateZ(-100px);
+        }
+        .vow-card.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: rotateY(0deg) translateZ(0);
+        }
+        .vow-card .vow-icon {
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            color: var(--accent);
+        }
+        .vow-card p {
+            font-family: var(--font-serif);
+            font-size: clamp(1.4rem, 4vw, 2.2rem);
+            font-style: italic;
+            line-height: 1.4;
+        }
+        .vow-nav {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin-top: 40px;
+        }
+        .nav-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 1px solid var(--glass-border);
+            background: var(--bg-card);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .nav-btn:hover {
+            border-color: var(--accent);
+            background: var(--accent);
+            transform: scale(1.1);
+        }
+
+        .ecg-svg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 150px;
+            opacity: 0.1;
+            pointer-events: none;
+            stroke: var(--accent);
+            stroke-width: 2;
+            fill: none;
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: dash 5s linear infinite;
+        }
+        @keyframes dash {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* TIMELINE */
+        #tl-track {
+            position: relative;
+            padding-left: 40px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        #tl-track::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: linear-gradient(to bottom, transparent, var(--glass-border), transparent);
+        }
+        .tl-item {
+            position: relative;
+            margin-bottom: 80px;
+            opacity: 0;
+            transform: translateX(-20px);
+        }
+        .tl-dot {
+            position: absolute;
+            left: -44px;
+            top: 8px;
+            width: 9px;
+            height: 9px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent);
+        }
+        .tl-year {
+            font-family: var(--font-serif);
+            font-size: 0.9rem;
+            color: var(--accent);
+            letter-spacing: 0.2em;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        .tl-item h3 {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+        .tl-item p {
+            color: var(--text-dim);
+            font-size: 1.05rem;
+        }
+
+        /* REVEAL SECTION */
+        .reveal-box {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            padding: 80px 40px;
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+            backdrop-filter: blur(20px);
+        }
+        .reveal-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--accent-glow);
+            border-radius: 50%;
+            font-size: 2rem;
+            animation: floatReveal 4s ease-in-out infinite;
+        }
+        @keyframes floatReveal {
+            0%, 100% { transform: translateY(0) rotate(0); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+        #reveal-btn {
+            padding: 18px 48px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            letter-spacing: 0.1em;
+            transition: var(--transition);
+            box-shadow: 0 10px 30px var(--accent-glow);
+        }
+        #reveal-btn:hover {
+            transform: scale(1.05) translateY(-5px);
+            box-shadow: 0 15px 40px var(--accent-glow);
+        }
+        #reveal-msg {
+            display: none;
+            font-family: var(--font-serif);
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            font-style: italic;
+            line-height: 1.4;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        #reveal-from {
+            display: block;
+            margin-top: 2rem;
+            font-family: var(--font-sans);
+            font-style: normal;
+            font-size: 1rem;
+            color: var(--accent);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+
+        /* GALLERY GRID */
+        #gallery-grid {
+            display: grid;
+            gap: 20px;
+            width: 100%;
+            margin-top: 40px;
+        }
+        .g-tile {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            opacity: 0;
+            transform: scale(0.88);
+            cursor: none;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .g-tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            transition: transform 0.4s ease;
+        }
+        .g-tile:hover {
+            transform: scale(1.05) translateY(-4px) !important;
+            box-shadow: 0 14px 34px rgba(0,0,0,0.5), 0 0 24px var(--accent-glow);
+            z-index: 10;
+        }
+        .g-tile:hover img { transform: scale(1.07); }
+        .g-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.6), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+            display: flex;
+            align-items: flex-end;
+            padding: 20px;
+        }
+        .g-tile:hover .g-overlay { opacity: 1; }
+        .g-num {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            color: var(--accent);
+        }
+        .g-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .g-label { font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim); }
+
+        /* FOOTER */
+        footer {
+            padding: 100px 24px;
+            text-align: center;
+            border-top: 1px solid var(--glass-border);
+            margin-top: 100px;
+            background: linear-gradient(to bottom, transparent, rgba(244, 63, 94, 0.05));
+        }
+        .f-tagline {
+            font-family: var(--font-serif);
+            font-size: 2rem;
+            font-style: italic;
+            margin-bottom: 2rem;
+        }
+        .f-creds {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+        }
+        .f-creds span { color: var(--accent); }
+
+        /* SCROLL PROGRESS */
+        #progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: var(--accent);
+            z-index: 10005;
+            width: 0%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- OVERLAYS & CANVAS -->
+    <div id="progress"></div>
+    <div id="cur"></div>
+    <div id="cur-r"></div>
+    <canvas id="petals-canvas"></canvas>
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- HERO SECTION -->
+    <header class="hero">
+        <div id="h-eyebrow">A Cinematic Celebration</div>
+        <div id="h-main">{{AGE}}</div>
+        <h1 id="h-name">{{NAME}}</h1>
+        <p id="h-tag">{{TAGLINE}}</p>
+        <div id="h-badge">{{DATE}} • {{OCCASION}}</div>
+        
+        <div class="scroll-cue">
+            <span>Scroll</span>
+            <div class="scroll-line"></div>
+        </div>
+    </header>
+
+    <!-- VOW MACHINE CAROUSEL -->
+    <section id="vows">
+        <div class="sec-head reveal">
+            <span>The Promises</span>
+            <h2>Vow Machine</h2>
+        </div>
+        
+        <div class="vow-container reveal">
+            <svg class="ecg-svg" viewBox="0 0 1000 200">
+                <path d="M0,100 L100,100 L115,40 L135,160 L150,100 L250,100 L260,100 L275,20 L295,180 L310,100 L410,100 L425,50 L445,150 L460,100 L560,100 L575,30 L595,170 L610,100 L710,100 L725,60 L745,140 L760,100 L860,100 L875,10 L895,190 L910,100 L1000,100" />
+            </svg>
+            
+            <div class="vow-card active">
+                <div class="vow-icon">💍</div>
+                <p>"In your smile, I see something more beautiful than the stars."</p>
+            </div>
+            <div class="vow-card">
+                <div class="vow-icon">🌹</div>
+                <p>"I promise to be your strength when you are weak and your laughter when you are sad."</p>
+            </div>
+            <div class="vow-card">
+                <div class="vow-icon">❤️</div>
+                <p>"My heart is, and always will be, yours."</p>
+            </div>
+            <div class="vow-card">
+                <div class="vow-icon">💏</div>
+                <p>"Together, we will build a life that is even more beautiful than our dreams."</p>
+            </div>
+            <div class="vow-card">
+                <div class="vow-icon">💒</div>
+                <p>"I choose you today, and I will choose you every day for the rest of my life."</p>
+            </div>
+        </div>
+
+        <div class="vow-nav reveal">
+            <div class="nav-btn" id="vow-prev">←</div>
+            <div class="nav-btn" id="vow-next">→</div>
+        </div>
+    </section>
+
+    <!-- STORY TIMELINE -->
+    <section id="timeline">
+        <div class="sec-head reveal">
+            <span>Our Journey</span>
+            <h2>How It Started</h2>
+        </div>
+
+        <div id="tl-track">
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <span class="tl-year">FIRST MEETING</span>
+                <h3>The First Sight</h3>
+                <p>When our eyes met for the first time, the world seemed to slow down. A chance encounter that changed everything.</p>
+            </div>
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <span class="tl-year">FIRST DATE</span>
+                <h3>The Connection</h3>
+                <p>A simple coffee date that turned into hours of endless conversation. We knew right then, this was special.</p>
+            </div>
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <span class="tl-year">THE PROPOSAL</span>
+                <h3>The Big Yes</h3>
+                <p>Under a sky full of stars, amidst the whispers of the wind, I asked, and you promised forever.</p>
+            </div>
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <span class="tl-year">TODAY</span>
+                <h3>The Wedding</h3>
+                <p>Joining two souls, two families, and a million dreams into one beautiful cinematic celebration.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- REVEAL MESSAGE -->
+    <section id="reveal">
+        <div class="reveal-box reveal">
+            <div class="reveal-icon">💌</div>
+            <div id="reveal-wrap">
+                <button id="reveal-btn">REVEAL SPECIAL MESSAGE</button>
+                <div id="reveal-msg">
+                    "{{MESSAGE}}"
+                    <span id="reveal-from">From {{FROM}}</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PHOTO GALLERY -->
+    <section id="gallery">
+        <div class="sec-head reveal">
+            <span>Visual Memories</span>
+            <h2>The Gallery</h2>
+        </div>
+        
+        <div id="gallery-grid">
+            <!-- Dynamically populated -->
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="f-tagline reveal">Love is the master key that opens the gates of happiness.</div>
+        <div class="f-creds reveal">
+            Made with 🌹 by <span>CelebrationCraft</span> • {{ORDER_ID}}
+        </div>
+    </footer>
+
+    <!-- SCRIPTS -->
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- CUSTOM CURSOR ---
+        const cur = document.getElementById("cur");
+        const curR = document.getElementById("cur-r");
+        let mx=0,my=0,rx=0,ry=0;
+        document.addEventListener("mousemove", e => {
+            mx=e.clientX; my=e.clientY;
+            cur.style.left=mx+"px"; cur.style.top=my+"px";
+        });
+        (function animCursor(){
+            rx+=(mx-rx)*0.12; ry+=(my-ry)*0.12;
+            curR.style.left=rx+"px"; curR.style.top=ry+"px";
+            requestAnimationFrame(animCursor);
+        })();
+
+        // Hover Effect
+        document.querySelectorAll("button, .nav-btn, .g-tile, a").forEach(el => {
+            el.addEventListener("mouseenter", () => {
+                curR.style.width = "60px";
+                curR.style.height = "60px";
+                curR.style.background = "var(--accent-glow)";
+            });
+            el.addEventListener("mouseleave", () => {
+                curR.style.width = "36px";
+                curR.style.height = "36px";
+                curR.style.background = "transparent";
+            });
+        });
+
+        // --- FALLING PETALS ---
+        const pCanvas = document.getElementById("petals-canvas");
+        const pCtx = pCanvas.getContext("2d");
+        let petals = [];
+        function initPetals() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+            petals = [];
+            for(let i=0; i<35; i++) {
+                petals.push({
+                    x: Math.random() * pCanvas.width,
+                    y: Math.random() * pCanvas.height,
+                    size: 10 + Math.random() * 20,
+                    speed: 0.5 + Math.random() * 1.5,
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 2,
+                    osc: Math.random() * 100
+                });
+            }
+        }
+        function drawPetals() {
+            pCtx.clearRect(0,0,pCanvas.width, pCanvas.height);
+            petals.forEach(p => {
+                p.y += p.speed;
+                p.x += Math.sin(p.osc += 0.02);
+                p.rotation += p.rotSpeed;
+                if(p.y > pCanvas.height) { p.y = -20; p.x = Math.random() * pCanvas.width; }
+                
+                pCtx.save();
+                pCtx.translate(p.x, p.y);
+                pCtx.rotate(p.rotation * Math.PI / 180);
+                pCtx.fillStyle = "rgba(244, 63, 94, 0.4)";
+                // Draw petal shape
+                pCtx.beginPath();
+                pCtx.moveTo(0,0);
+                pCtx.bezierCurveTo(-p.size, -p.size, -p.size, p.size, 0, p.size);
+                pCtx.bezierCurveTo(p.size, p.size, p.size, -p.size, 0, 0);
+                pCtx.fill();
+                pCtx.restore();
+            });
+            requestAnimationFrame(drawPetals);
+        }
+        window.addEventListener("resize", initPetals);
+        initPetals();
+        drawPetals();
+
+        // --- GSAP ENTRANCES ---
+        const htl = gsap.timeline({ delay: 0.3 });
+        htl.to("#h-eyebrow", { opacity:1, y:0, duration:0.8, ease:"power3.out" })
+           .to("#h-main",    { opacity:1, filter:"blur(0px)", duration:1.3, ease:"expo.out" }, "-=0.3")
+           .from("#h-main",  { scale:0.55 }, "-=1.3")
+           .to("#h-name",    { opacity:1, y:0, duration:0.9, ease:"power3.out" }, "-=0.7")
+           .to("#h-tag",     { opacity:1, y:0, duration:0.7, ease:"power3.out" }, "-=0.5")
+           .to("#h-badge",   { opacity:1, y:0, duration:0.7, ease:"power3.out" }, "-=0.4");
+
+        // Reveal animations
+        gsap.utils.toArray(".reveal").forEach(el => {
+            gsap.to(el, {
+                opacity: 1, y: 0, duration: 0.9, ease: "power3.out",
+                scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none none" }
+            });
+        });
+
+        // Timeline Slide
+        document.querySelectorAll(".tl-item").forEach((el, i) => {
+            gsap.to(el, {
+                opacity: 1, x: 0, duration: 0.7, ease: "power3.out",
+                scrollTrigger: { trigger: el, start: "top 85%" }
+            });
+        });
+
+        // Scroll Progress
+        window.addEventListener("scroll", () => {
+            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById("progress").style.width = scrolled + "%";
+        });
+
+        // --- VOW CAROUSEL LOGIC ---
+        let currentVow = 0;
+        const vowCards = document.querySelectorAll(".vow-card");
+        function showVow(index) {
+            vowCards.forEach(c => c.classList.remove("active"));
+            vowCards[index].classList.add("active");
+            gsap.fromTo(vowCards[index], 
+                { opacity:0, rotateY:15, translateZ:-100 }, 
+                { opacity:1, rotateY:0, translateZ:0, duration:0.6 }
+            );
+        }
+        document.getElementById("vow-next").addEventListener("click", () => {
+            currentVow = (currentVow + 1) % vowCards.length;
+            showVow(currentVow);
+        });
+        document.getElementById("vow-prev").addEventListener("click", () => {
+            currentVow = (currentVow - 1 + vowCards.length) % vowCards.length;
+            showVow(currentVow);
+        });
+
+        // --- REVEAL BURST & CONFETTI ---
+        function burstParticles(originEl, colors) {
+            const rect = originEl.getBoundingClientRect();
+            const cx = rect.left + rect.width/2;
+            const cy = rect.top + rect.height/2;
+            for (let i = 0; i < 30; i++) {
+                const d = document.createElement("div");
+                d.style.cssText = `position:fixed;left:${cx}px;top:${cy}px;width:7px;height:7px;
+                border-radius:50%;background:${colors[Math.floor(Math.random()*colors.length)]};
+                pointer-events:none;z-index:10001;`;
+                document.body.appendChild(d);
+                const angle = (i/30)*Math.PI*2;
+                const dist = 80 + Math.random()*130;
+                gsap.to(d, {
+                    x: Math.cos(angle)*dist,
+                    y: Math.sin(angle)*dist - Math.random()*80,
+                    opacity:0, scale: Math.random()*2+0.5,
+                    duration: 1+Math.random()*0.5,
+                    ease:"power3.out",
+                    onComplete: () => d.remove()
+                });
+            }
+        }
+
+        const cC = document.getElementById("confetti-canvas");
+        const cCtx = cC.getContext("2d");
+        let pieces=[], running=false;
+        function launchConfetti(accentCols) {
+            cC.width=innerWidth; cC.height=innerHeight;
+            cC.style.display="block"; pieces=[];
+            const cols=[...accentCols,"#fff","#FCD34D"];
+            for(let i=0;i<220;i++) pieces.push({
+                x:Math.random()*cC.width, y:-20-Math.random()*300,
+                w:5+Math.random()*9, h:3+Math.random()*5,
+                color:cols[Math.floor(Math.random()*cols.length)],
+                rot:Math.random()*Math.PI*2, rotSp:(Math.random()-.5)*.18,
+                sx:(Math.random()-.5)*4, sy:2.5+Math.random()*4.5
+            });
+            if(!running){running=true;animConf();}
+            setTimeout(()=>{running=false;cC.style.display="none";},5500);
+        }
+        function animConf(){
+            if(!running)return;
+            cCtx.clearRect(0,0,cC.width,cC.height);
+            pieces.forEach(p=>{
+                p.x+=p.sx;p.y+=p.sy;p.rot+=p.rotSp;
+                if(p.y>cC.height+20){p.y=-20;p.x=Math.random()*cC.width;}
+                cCtx.save();cCtx.globalAlpha=1;cCtx.translate(p.x,p.y);cCtx.rotate(p.rot);
+                cCtx.fillStyle=p.color;cCtx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+                cCtx.restore();
+            });
+            requestAnimationFrame(animConf);
+        }
+
+        document.getElementById("reveal-btn").addEventListener("click", function() {
+            this.style.display = "none";
+            const msg = document.getElementById("reveal-msg");
+            msg.style.display = "block";
+            gsap.from(msg, { opacity:0, y:20, duration:0.8, ease:"power3.out" });
+            burstParticles(this, ["#F43F5E", "#FDE2E4", "#FB7185"]);
+            setTimeout(() => launchConfetti(["#F43F5E", "#FB7185"]), 600);
+        });
+
+        // --- DYNAMIC PHOTO GALLERY ---
+        const PHOTO_COUNT = parseInt("{{PHOTO_COUNT}}") || 12;
+        const PHOTO_URLS = "{{PHOTO_URLS}}".split(",").map(u => u.trim()).filter(Boolean);
+        const icons = ["💒", "🌹", "💍", "💏", "🥂", "🌸", "💌", "🤝", "🌺", "❤️"];
+        const labels = ["The Vows", "The Rose", "Forever", "Two Souls", "Celebration", "Blooming", "The Message", "United", "Love", "Heartbeat"];
+
+        const grid = document.getElementById("gallery-grid");
+        const GRID_MIN = PHOTO_COUNT <= 4  ? 220
+                    : PHOTO_COUNT <= 9  ? 185
+                    : PHOTO_COUNT <= 16 ? 155
+                    : 130;
+
+        grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(${GRID_MIN}px, 1fr))`;
+
+        for (let i = 0; i < PHOTO_COUNT; i++) {
+            const tile = document.createElement("div");
+            tile.className = "g-tile";
+
+            if (PHOTO_URLS[i]) {
+                tile.innerHTML = `
+                    <img src="${PHOTO_URLS[i]}" alt="Memory ${i+1}"/>
+                    <div class="g-overlay">
+                        <span class="g-num">${String(i+1).padStart(2,"0")}</span>
+                    </div>
+                `;
+            } else {
+                tile.innerHTML = `
+                    <span class="g-num">${String(i+1).padStart(2,"0")}</span>
+                    <span class="g-icon">${icons[i % icons.length]}</span>
+                    <span class="g-label">${labels[i % labels.length]}</span>
+                `;
+            }
+            grid.appendChild(tile);
+        }
+
+        // Gallery Spring Animation
+        ScrollTrigger.create({
+            trigger: "#gallery-grid", start: "top 82%",
+            onEnter: () => gsap.to(".g-tile", {
+                opacity:1, scale:1, duration:0.55,
+                ease:"back.out(1.8)",
+                stagger: { each:0.06, grid:"auto", from:"start" }
+            })
+        });
+
+    </script>
+</body>
+</html>
