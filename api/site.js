@@ -44,8 +44,15 @@ module.exports = async function handler(req, res) {
       return res.status(status).send(gonePage(reason));
     };
     if (!site || site.status === 'deleted') return unavailable('This page was removed by its owner.', 404);
+    if (site.status === 'expired') return unavailable('This celebration page has expired.', 410);
     if (site.status !== 'published') return unavailable('This page has been unpublished by its owner.', 404);
     if (site.expires_at && new Date(site.expires_at).getTime() < Date.now()) {
+      // Self-cleaning expiry: revoke bytes on first expired hit (best-effort;
+      // the 410 is served regardless), then mark expired so it stays dead.
+      try {
+        await db.storageRemove('sites', `${id}/index.html`);
+        await db.updateEq('sites', { status: 'expired' }, 'id', id);
+      } catch (_) { /* storage hiccup: 410 still served, next hit retries */ }
       return unavailable('This celebration page has expired.', 410);
     }
     // Best-effort view counter (failures never block the redirect).

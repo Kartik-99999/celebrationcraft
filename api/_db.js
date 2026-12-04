@@ -389,11 +389,39 @@ async function storageSign(bucket, objectPath, expiresInSec = 3600) {
   return `${baseUrl()}${json.signedURL}`;
 }
 
+// Delete objects from a bucket (access revocation). Missing objects are OK.
+async function storageRemove(bucket, objectPaths) {
+  const paths = (Array.isArray(objectPaths) ? objectPaths : [objectPaths]).filter(Boolean);
+  if (paths.length === 0) return true;
+  const url = `${baseUrl()}/storage/v1/object/${esc(bucket)}/${paths.map((p) => p.split('/').map(esc).join('/')).join(',')}`;
+  const resp = await fetch(url, {
+    method: 'DELETE',
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`,
+    },
+  });
+  if (!resp.ok && resp.status !== 404) {
+    const err = new Error(`storage remove -> ${resp.status}`);
+    err.status = resp.status;
+    throw err;
+  }
+  return true;
+}
+
+// Hard row delete (personal-data erasure; financial rows are never deleted).
+async function delEq(table, col, val) {
+  await reqJson('DELETE', `/rest/v1/${table}`, {
+    query: `?${esc(col)}=eq.${esc(val)}`,
+  });
+  return true;
+}
+
 module.exports = {
   dbEnabled, baseUrl,
   reqJson, insert, upsert, select, updateEq,
   mirrorOrder, audit,
-  storageUpload, storagePublicUrl, storageSign,
+  storageUpload, storagePublicUrl, storageSign, storageRemove, delEq,
   pgFindById, pgFindByRzpOrderId, pgFindByPaymentId, pgFindByIdempotencyKey,
   pgCreate, pgUpdate, pgClaimPaymentId, pgEventSeen, pgMarkEventSeen,
 };

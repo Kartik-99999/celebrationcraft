@@ -127,7 +127,7 @@ create table if not exists sites (
   template_file text not null,
   title text not null default 'Celebration',
   status text not null default 'published'
-    check (status in ('published', 'unpublished', 'deleted')),
+    check (status in ('published', 'unpublished', 'deleted', 'expired')),
   expires_at timestamptz,
   view_count integer not null default 0,
   created_at timestamptz not null default now(),

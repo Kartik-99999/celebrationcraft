@@ -31,7 +31,34 @@ function makeHandler(mode) {
       }
       const site = await ownerSite(order, site_id);
       if (!site || site.status === 'deleted') return lib.fail(res, 404, 'Site not found for this order.');
+      // Revoke bytes FIRST: the sites bucket is public, so a DB-only status
+      // flip would leave the HTML directly reachable. Removal failure aborts
+      // with 502 (never report revocation we did not perform).
+      try {
+        await db.storageRemove('sites', `${site_id}/index.html`);
+      } catch (err) {
+        console.error(`[site-${mode}] storage revoke failed:`, err && err.message ? err.message : err);
+        return lib.fail(res, 502, 'Could not reach site storage. Please try again.');
+      }
       if (mode === 'delete') {
+        // Personal-data erasure: remove the order's photos (bytes + rows).
+        // Financial records (orders/payments) are retained for reconciliation.
+        const { rows: photos } = await db.select('photos', {
+          filters: [`order_id=eq.${encodeURIComponent(order.id)}`],
+          selectCols: 'id,storage_path', limit: 100,
+        });
+        const paths = photos.map((p) => p.storage_path).filter(Boolean);
+        if (paths.length > 0) {
+          try {
+            await db.storageRemove('photos', paths);
+          } catch (err) {
+            console.error('[site-delete] photo revoke failed:', err && err.message ? err.message : err);
+            return lib.fail(res, 502, 'Could not reach photo storage. Please try again.');
+          }
+          for (const p of photos) {
+            try { await db.delEq('photos', 'id', p.id); } catch (_) { /* row already gone */ }
+          }
+        }
         await db.updateEq('sites', { status: 'deleted', deleted_at: new Date().toISOString() }, 'id', site_id);
       } else {
         await db.updateEq('sites', { status: 'unpublished' }, 'id', site_id);
