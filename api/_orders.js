@@ -14,6 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const db = require('./_db');
 
 function useUpstash() {
   return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
@@ -85,14 +86,16 @@ async function create(record) {
     if (rec.rzp_order_id) await uz(['SET', K.rzp(rec.rzp_order_id), encodeURIComponent(rec.id)]);
     if (rec.idempotency_key) await uz(['SET', K.idem(rec.idempotency_key), encodeURIComponent(rec.id)]);
     if (rec.payment_id) await uz(['SET', K.pay(rec.payment_id), encodeURIComponent(rec.id)]);
+    await db.mirrorOrder(rec); // Postgres dual-write (no-op when unconfigured)
     return rec;
   }
-  const db = loadDb();
-  db.orders[rec.id] = rec;
-  if (rec.rzp_order_id) db.rzp[rec.rzp_order_id] = rec.id;
-  if (rec.idempotency_key) db.idem[rec.idempotency_key] = rec.id;
-  if (rec.payment_id) db.pay[rec.payment_id] = rec.id;
+  const dbFile = loadDb();
+  dbFile.orders[rec.id] = rec;
+  if (rec.rzp_order_id) dbFile.rzp[rec.rzp_order_id] = rec.id;
+  if (rec.idempotency_key) dbFile.idem[rec.idempotency_key] = rec.id;
+  if (rec.payment_id) dbFile.pay[rec.payment_id] = rec.id;
   saveDb();
+  await db.mirrorOrder(rec); // Postgres dual-write (no-op when unconfigured)
   return rec;
 }
 
@@ -136,13 +139,15 @@ async function update(id, patch, historyEv) {
     await uz(['SET', K.order(id), encodeURIComponent(JSON.stringify(rec))]);
     if (rec.rzp_order_id) await uz(['SET', K.rzp(rec.rzp_order_id), encodeURIComponent(id)]);
     if (rec.payment_id) await uz(['SET', K.pay(rec.payment_id), encodeURIComponent(id)]);
+    await db.mirrorOrder(rec);
     return rec;
   }
-  const db = loadDb();
-  db.orders[id] = rec;
-  if (rec.rzp_order_id) db.rzp[rec.rzp_order_id] = id;
-  if (rec.payment_id) db.pay[rec.payment_id] = id;
+  const dbFile = loadDb();
+  dbFile.orders[id] = rec;
+  if (rec.rzp_order_id) dbFile.rzp[rec.rzp_order_id] = id;
+  if (rec.payment_id) dbFile.pay[rec.payment_id] = id;
   saveDb();
+  await db.mirrorOrder(rec);
   return rec;
 }
 
