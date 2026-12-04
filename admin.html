@@ -283,8 +283,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
     </div>
 
     <div class="login-hint">
-      Default: <strong>admin</strong> / <strong>celebrate@123</strong><br>
-      <span style="font-size:.65rem;color:var(--muted2)">Change these in the JS before going live</span>
+      Authorized access only. Credentials are managed server-side.
     </div>
   </div>
 </div>
@@ -550,6 +549,36 @@ function toast(msg,type=''){
   clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800);
 }
 
+// ── OUTPUT ESCAPING (context-aware: HTML text vs attribute) ──
+function esc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escAttr(s){ return esc(s); } // quotes covered; always use inside "..."
+
+// Delegated actions — avoids inline onclick string interpolation entirely
+// (no quote-breakout XSS from order names/numbers).
+document.addEventListener('click', function(e){
+  const b = e.target.closest('[data-act]');
+  if(!b) return;
+  const act = b.getAttribute('data-act');
+  const id = b.getAttribute('data-id') || '';
+  if(act === 'wa' && id){
+    const o = getAllOrders().find(x=>x.id===id);
+    if(o) sendWA(o.id, o.name, o.whatsapp);
+  } else if(act === 'chat'){
+    sendWA('', b.getAttribute('data-name') || '', b.getAttribute('data-num') || '');
+  } else if(act === 'view' && id){ viewOrder(id); }
+  else if(act === 'deliver' && id){ markDelivered(id); }
+  else if(act === 'regen' && id){ regenOrder(id); closeModal(); }
+  else if(act === 'del' && id){ deleteOrder(id); closeModal(); }
+  else if(act === 'wa-modal' && id){
+    const o = getAllOrders().find(x=>x.id===id);
+    if(o) sendWA(o.id, o.name, o.whatsapp);
+    closeModal();
+  }
+});
+
 // ── CLOCK ──
 function updateClock(){
   const now=new Date();
@@ -715,15 +744,16 @@ function orderRowHTML(o){
   const sdot={paid:'var(--green-b)',pending:'var(--gold-b)',delivered:'var(--blue-b)'}[o.status];
   const tmplDisplay = o.templateName || o.template || '—';
   const photoDisplay = o.photoCount || o.photos || '—';
-  return`<div class="tbl-name">${o.name}<div class="tbl-id">${o.id}</div></div>
-    <div class="tbl-cell" title="${tmplDisplay}">${tmplDisplay.length>22?tmplDisplay.slice(0,20)+'…':tmplDisplay}</div>
-    <div class="tbl-cell">${o.occasion} · ${photoDisplay}📸</div>
-    <div class="tbl-amount">₹${o.amount}</div>
-    <div><span class="status-pill ${sc}"><span class="s-dot" style="background:${sdot}"></span>${o.status}</span></div>
+  const shortTmpl = tmplDisplay.length>22?tmplDisplay.slice(0,20)+'…':tmplDisplay;
+  return`<div class="tbl-name">${esc(o.name)}<div class="tbl-id">${esc(o.id)}</div></div>
+    <div class="tbl-cell" title="${escAttr(tmplDisplay)}">${esc(shortTmpl)}</div>
+    <div class="tbl-cell">${esc(o.occasion)} · ${esc(photoDisplay)}📸</div>
+    <div class="tbl-amount">₹${esc(o.amount)}</div>
+    <div><span class="status-pill ${sc}"><span class="s-dot" style="background:${sdot}"></span>${esc(o.status)}</span></div>
     <div class="action-row">
-      <button class="a-btn a-send" onclick="sendWA('${o.id}','${o.name}','${o.whatsapp}')">💬</button>
-      <button class="a-btn a-view" onclick="viewOrder('${o.id}')">👁</button>
-      <button class="a-btn a-del" onclick="markDelivered('${o.id}')">✓</button>
+      <button class="a-btn a-send" data-act="wa" data-id="${escAttr(o.id)}">💬</button>
+      <button class="a-btn a-view" data-act="view" data-id="${escAttr(o.id)}">👁</button>
+      <button class="a-btn a-del" data-act="deliver" data-id="${escAttr(o.id)}">✓</button>
     </div>`;
 }
 
@@ -768,17 +798,17 @@ function renderWA(){
     const isSent=o.status==='delivered';
     const item=document.createElement('div');item.className='wa-item';item.id='wa-item-'+o.id;
     item.innerHTML=`
-      <div class="wa-av" style="background:${colors[i%colors.length]}">${o.name[0]}</div>
+      <div class="wa-av" style="background:${colors[i%colors.length]}">${esc((o.name||'?')[0])}</div>
       <div class="wa-info">
-        <div class="wa-name">${o.name}</div>
-        <div class="wa-num">${o.whatsapp}</div>
-        <div class="wa-template">${o.template} · ${o.occasion}</div>
+        <div class="wa-name">${esc(o.name)}</div>
+        <div class="wa-num">${esc(o.whatsapp)}</div>
+        <div class="wa-template">${esc(o.template)} · ${esc(o.occasion)}</div>
       </div>
       <div class="wa-status-col">
         <div class="ws-dot" style="background:${isSent?'var(--green-b)':'var(--gold-b)'}"></div>
         <span class="ws-lbl" style="font-size:.68rem;color:${isSent?'var(--green-b)':'var(--gold-b)'}">${isSent?'Sent':'Pending'}</span>
       </div>
-      <button class="wa-act ${isSent?'sent':'unsent'}" onclick="${isSent?'':('sendWA(\''+o.id+'\',\''+o.name+'\',\''+o.whatsapp+'\')')}">${isSent?'✓ Sent':'Send Link'}</button>`;
+      <button class="wa-act ${isSent?'sent':'unsent'}" ${isSent?'':`data-act="wa" data-id="${escAttr(o.id)}"`}>${isSent?'✓ Sent':'Send Link'}</button>`;
     list.appendChild(item);
   });
 }
@@ -840,30 +870,63 @@ function renderCustomers(){
     row.style.cssText='display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:.8rem;padding:.85rem 1.2rem;border-bottom:1px solid var(--border);align-items:center;font-size:.78rem;color:var(--muted);cursor:pointer;transition:background .18s;';
     row.onmouseover=()=>row.style.background='rgba(255,255,255,.018)';row.onmouseout=()=>row.style.background='';
     row.innerHTML=`
-      <div style="font-size:.82rem;font-weight:600;color:var(--text)">${c.name}</div>
-      <div>${c.orders}</div>
-      <div style="color:var(--text);font-weight:600">₹${c.spent}</div>
-      <div>${new Date(c.last).toLocaleDateString('en-IN')}</div>
-      <button class="a-btn a-send" onclick="sendWA('',\'${c.name}\',\'${c.whatsapp}\')">💬 Chat</button>`;
+      <div style="font-size:.82rem;font-weight:600;color:var(--text)">${esc(c.name)}</div>
+      <div>${esc(c.orders)}</div>
+      <div style="color:var(--text);font-weight:600">₹${esc(c.spent)}</div>
+      <div>${esc(new Date(c.last).toLocaleDateString('en-IN'))}</div>
+      <button class="a-btn a-send" data-act="chat" data-name="${escAttr(c.name)}" data-num="${escAttr(c.whatsapp)}">💬 Chat</button>`;
     el.appendChild(row);
   });
 }
 
 // ── ACTIONS ──
-function sendWA(id,name,number,silent=false){
-  const msg=encodeURIComponent(`🎉 Hi ${name}!\n\nYour CelebrationCraft website is ready! 🎊\n\nClick to view: https://celebrationcraft.in/site/${id||'preview'}\n\nThank you for celebrating with us! 💙\n— CelebrationCraft Team`);
-  window.open(`https://wa.me/${(number||'').replace(/\D/g,'')}?text=${msg}`,'_blank');
-  // Update localStorage
-  const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
-  const idx=orders.findIndex(o=>o.id===id);
-  if(idx>=0){orders[idx].status='delivered';localStorage.setItem('cc_orders',JSON.stringify(orders));}
-  if(!silent)toast('✓ WhatsApp opened for '+name,'success');
-  // Update UI
+function markDeliveredSilent(id){
+  try{
+    const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
+    const idx=orders.findIndex(o=>o.id===id);
+    if(idx>=0){orders[idx].status='delivered';localStorage.setItem('cc_orders',JSON.stringify(orders));}
+  }catch(e){}
+}
+function updateWAItem(id){
   const item=document.getElementById('wa-item-'+id);
   if(item){
-    item.querySelector('.wa-act').textContent='✓ Sent';item.querySelector('.wa-act').className='wa-act sent';
-    item.querySelector('.ws-dot').style.background='var(--green-b)';item.querySelector('.ws-lbl').style.color='var(--green-b)';item.querySelector('.ws-lbl').textContent='Sent';
+    const act=item.querySelector('.wa-act');
+    if(act){act.textContent='✓ Sent';act.className='wa-act sent';act.removeAttribute('data-act');}
+    const dot=item.querySelector('.ws-dot');if(dot)dot.style.background='var(--green-b)';
+    const lbl=item.querySelector('.ws-lbl');if(lbl){lbl.style.color='var(--green-b)';lbl.textContent='Sent';}
   }
+}
+async function sendWA(id,name,number,silent=false){
+  // Prefer the authenticated server API (admin session required server-side).
+  try{
+    const o = getAllOrders().find(x=>x.id===id);
+    const token = sessionStorage.getItem(TOKEN_KEY) || '';
+    const resp = await fetch('/api/send-whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({
+        to: number, order_id: id || 'preview',
+        customer_name: name, template_name: o ? (o.templateName || o.template) : '',
+        site_url: `https://celebrationcraft.in/site/${id || 'preview'}`,
+      }),
+    });
+    const data = await resp.json().catch(()=>({}));
+    if(resp.ok && data.sent){
+      if(!silent) toast('✓ WhatsApp sent via server', 'success');
+      markDeliveredSilent(id);
+      updateWAItem(id);
+      return;
+    }
+    if(resp.ok && data.fallback_url){ window.open(data.fallback_url, '_blank'); }
+    else throw new Error('api-fallback');
+  } catch(e){
+    // Manual fallback: wa.me link composed locally
+    const msg=encodeURIComponent(`Hi ${name}!\n\nYour CelebrationCraft website is ready!\n\nClick to view: https://celebrationcraft.in/site/${id||'preview'}\n\nThank you for celebrating with us!\n— CelebrationCraft Team`);
+    window.open(`https://wa.me/${(number||'').replace(/\D/g,'')}?text=${msg}`,'_blank');
+  }
+  markDeliveredSilent(id);
+  if(!silent)toast('✓ WhatsApp opened for '+name,'success');
+  updateWAItem(id);
 }
 
 function viewOrder(id){
@@ -875,22 +938,22 @@ function viewOrder(id){
   const photoCount=o.photoCount||o.photos||'—';
   const hasFile=!!(o.templateFile);
   document.getElementById('modal-body').innerHTML=`
-    <div class="modal-detail-row"><span class="modal-lbl">Customer</span><span class="modal-val">${o.name||o.customer_name||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">For</span><span class="modal-val" style="color:var(--blue-b)">${o.celeb_name||o.name||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Template</span><span class="modal-val">${tmplName}${hasFile?` <span style="font-size:.6rem;color:var(--muted2)">(${o.templateFile})</span>`:''}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Occasion</span><span class="modal-val">${o.occasion||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Photos</span><span class="modal-val">${photoCount} photos uploaded</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Message</span><span class="modal-val" style="font-style:italic;font-size:.78rem;color:var(--muted)">${o.message?'"'+o.message.slice(0,80)+'…"':'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Amount</span><span class="modal-val" style="color:var(--green-b);font-weight:700">₹${o.amount}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Status</span><span class="modal-val"><span class="status-pill ${sc}">${o.status}</span></span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">WhatsApp</span><span class="modal-val">${o.whatsapp||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Payment ID</span><span class="modal-val" style="font-size:.7rem;color:var(--muted2)">${o.payment_id||'DEMO'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Date</span><span class="modal-val">${new Date(o.date).toLocaleString('en-IN')}</span></div>`;
+    <div class="modal-detail-row"><span class="modal-lbl">Customer</span><span class="modal-val">${esc(o.name||o.customer_name||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">For</span><span class="modal-val" style="color:var(--blue-b)">${esc(o.celeb_name||o.name||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Template</span><span class="modal-val">${esc(tmplName)}${hasFile?` <span style="font-size:.6rem;color:var(--muted2)">(${esc(o.templateFile)})</span>`:''}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Occasion</span><span class="modal-val">${esc(o.occasion||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Photos</span><span class="modal-val">${esc(photoCount)} photos uploaded</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Message</span><span class="modal-val" style="font-style:italic;font-size:.78rem;color:var(--muted)">${o.message?'"'+esc(o.message.slice(0,80))+'…"':'—'}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Amount</span><span class="modal-val" style="color:var(--green-b);font-weight:700">₹${esc(o.amount)}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Status</span><span class="modal-val"><span class="status-pill ${sc}">${esc(o.status)}</span></span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">WhatsApp</span><span class="modal-val">${esc(o.whatsapp||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Payment ID</span><span class="modal-val" style="font-size:.7rem;color:var(--muted2)">${esc(o.payment_id||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Date</span><span class="modal-val">${esc(new Date(o.date).toLocaleString('en-IN'))}</span></div>`;
   document.getElementById('modal-actions').innerHTML=`
-    <button class="modal-btn wa" onclick="sendWA('${o.id}','${o.name}','${o.whatsapp}');closeModal()">💬 Send WhatsApp</button>
-    <button class="modal-btn mark" onclick="regenOrder('${o.id}');closeModal()">🔄 Regenerate Site</button>
-    <button class="modal-btn mark" onclick="markDelivered('${o.id}');closeModal()">✓ Mark Delivered</button>
-    <button class="modal-btn del" onclick="deleteOrder('${o.id}');closeModal()">Delete</button>`;
+    <button class="modal-btn wa" data-act="wa-modal" data-id="${escAttr(o.id)}">💬 Send WhatsApp</button>
+    <button class="modal-btn mark" data-act="regen" data-id="${escAttr(o.id)}">🔄 Regenerate Site</button>
+    <button class="modal-btn mark" data-act="deliver" data-id="${escAttr(o.id)}">✓ Mark Delivered</button>
+    <button class="modal-btn del" data-act="del" data-id="${escAttr(o.id)}">Delete</button>`;
   document.getElementById('order-modal').classList.add('open');
 }
 
@@ -927,11 +990,19 @@ function copyTemplate(){
   navigator.clipboard.writeText(txt).then(()=>toast('✓ Template copied!','success'));
 }
 
+function csvCell(v){
+  let s = v === null || v === undefined ? '' : String(v);
+  // CSV injection defence: neutralize formula-leading cells
+  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g,'""') + '"';
+}
 function exportCSV(){
   const orders=getAllOrders();
   const rows=[['ID','Name','Template','Occasion','Amount','Status','WhatsApp','Date'],...orders.map(o=>[o.id,o.name,o.template,o.occasion,o.amount,o.status,o.whatsapp,o.date])];
-  const csv=rows.map(r=>r.join(',')).join('\n');
-  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='celebrationcraft-orders.csv';a.click();
+  const csv=rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  const blob=new Blob(["\uFEFF"+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='celebrationcraft-orders.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   toast('✓ CSV exported!','success');
 }
 
@@ -943,91 +1014,107 @@ renderDashboard();
 </div>
 
 <script>
-// ══ LOGIN SYSTEM ══
-const ADMIN_USER = 'admin';
-const ADMIN_PASS = 'celebrate@123'; // Change before going live
-const SESSION_KEY = 'cc_admin_auth';
-const MAX_ATTEMPTS = 3;
-const LOCK_SECONDS = 30;
+// ══ LOGIN SYSTEM — server-side auth ══
+// Credentials live ONLY in server env vars (ADMIN_USERNAME / ADMIN_PASSWORD_HASH).
+// This page holds an opaque signed session token; the server re-verifies it
+// on every privileged call. Setting any sessionStorage flag grants nothing.
+const TOKEN_KEY = 'cc_admin_token';
+const MAX_ATTEMPTS = 5;
+const LOCK_SECONDS = 60;
 
-let failedAttempts = parseInt(sessionStorage.getItem('cc_attempts') || '0');
+let failedAttempts = 0;
 let isLocked = false;
 let lockInterval = null;
 
-// Check if already logged in this session
-function checkSession() {
-  const auth = sessionStorage.getItem(SESSION_KEY);
-  if (auth === 'true') {
-    showDashboard(false);
-  } else {
-    // If already had attempts this session, restore state
-    if (failedAttempts >= MAX_ATTEMPTS) {
-      triggerLock();
-    } else if (failedAttempts > 0) {
-      document.getElementById('login-attempts').style.display = 'block';
-      document.getElementById('attempts-left').textContent = MAX_ATTEMPTS - failedAttempts;
-    }
-  }
+function adminHeaders(extra){
+  const t = sessionStorage.getItem(TOKEN_KEY) || '';
+  return Object.assign({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t }, extra || {});
 }
 
-function attemptLogin() {
+// Check server session on load — a local flag alone never unlocks the dashboard
+async function checkSession() {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (!token) return;
+  try {
+    const resp = await fetch('/api/admin-verify', { headers: adminHeaders() });
+    if (resp.ok) { showDashboard(false); return; }
+  } catch(e){ /* API unreachable — stay on login */ }
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+async function attemptLogin() {
   if (isLocked) return;
 
-  const user = document.getElementById('login-user').value.trim();
+  const user = document.getElementById('login-user').value.trim().slice(0,64);
   const pass = document.getElementById('login-pass').value;
   const btn = document.getElementById('login-btn');
   const errEl = document.getElementById('login-error');
   const box = document.getElementById('login-box');
+
+  if(!user || !pass){ errEl.classList.add('show'); return; }
 
   // Loading state
   btn.textContent = 'Verifying...';
   btn.classList.add('loading');
   errEl.classList.remove('show');
 
-  setTimeout(() => {
+  try {
+    const resp = await fetch('/api/admin-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass }),
+    });
+    const data = await resp.json().catch(()=>({}));
     btn.textContent = 'Sign In →';
     btn.classList.remove('loading');
 
-    if (user === ADMIN_USER && pass === ADMIN_PASS) {
-      // SUCCESS
-      sessionStorage.setItem(SESSION_KEY, 'true');
-      sessionStorage.setItem('cc_attempts', '0');
+    if (resp.ok && data.token) {
+      // SUCCESS — store opaque server-signed token
+      sessionStorage.setItem(TOKEN_KEY, data.token);
       failedAttempts = 0;
+      document.getElementById('login-pass').value = '';
       btn.textContent = '✓ Access Granted';
       btn.style.background = 'linear-gradient(135deg,#10B981,#059669)';
       gsap.to('#login-screen', {
         opacity: 0, scale: 1.04, duration: 0.5, ease: 'power3.in',
         onComplete: showDashboard
       });
-    } else {
-      // FAIL
-      failedAttempts++;
-      sessionStorage.setItem('cc_attempts', failedAttempts);
-
-      // Shake animation
-      box.classList.remove('shake');
-      void box.offsetWidth;
-      box.classList.add('shake');
-
-      // Highlight inputs red
-      document.getElementById('login-user').classList.add('error');
-      document.getElementById('login-pass').classList.add('error');
-      document.getElementById('login-pass').value = '';
-      setTimeout(() => {
-        document.getElementById('login-user').classList.remove('error');
-        document.getElementById('login-pass').classList.remove('error');
-      }, 1200);
-
-      if (failedAttempts >= MAX_ATTEMPTS) {
-        triggerLock();
-      } else {
-        const left = MAX_ATTEMPTS - failedAttempts;
-        errEl.classList.add('show');
-        document.getElementById('login-attempts').style.display = 'block';
-        document.getElementById('attempts-left').textContent = left;
-      }
+      return;
     }
-  }, 600);
+
+    if (resp.status === 429) { triggerLock(); return; }
+    if (resp.status === 503) {
+      toast('Admin login is not configured on the server.', 'error');
+      return;
+    }
+    loginFail(box, errEl);
+  } catch(e) {
+    btn.textContent = 'Sign In →';
+    btn.classList.remove('loading');
+    toast('Login service unavailable. Try again shortly.', 'error');
+  }
+}
+
+function loginFail(box, errEl) {
+  failedAttempts++;
+  // Shake animation
+  box.classList.remove('shake');
+  void box.offsetWidth;
+  box.classList.add('shake');
+  document.getElementById('login-user').classList.add('error');
+  document.getElementById('login-pass').classList.add('error');
+  document.getElementById('login-pass').value = '';
+  setTimeout(() => {
+    document.getElementById('login-user').classList.remove('error');
+    document.getElementById('login-pass').classList.remove('error');
+  }, 1200);
+  if (failedAttempts >= MAX_ATTEMPTS) {
+    triggerLock();
+  } else {
+    errEl.classList.add('show');
+    document.getElementById('login-attempts').style.display = 'block';
+    document.getElementById('attempts-left').textContent = MAX_ATTEMPTS - failedAttempts;
+  }
 }
 
 function triggerLock() {
@@ -1050,7 +1137,6 @@ function triggerLock() {
       clearInterval(lockInterval);
       isLocked = false;
       failedAttempts = 0;
-      sessionStorage.setItem('cc_attempts', '0');
       document.getElementById('login-btn').disabled = false;
       document.getElementById('login-btn').style.opacity = '1';
       document.getElementById('login-locked').classList.remove('show');
@@ -1083,7 +1169,8 @@ function togglePass() {
 
 // Logout function (can call from anywhere)
 function adminLogout() {
-  sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem('cc_admin_auth'); // legacy flag — grants nothing
   sessionStorage.removeItem('cc_attempts');
   document.getElementById('dashboard-wrap').classList.remove('visible');
   document.getElementById('login-screen').classList.remove('hidden');

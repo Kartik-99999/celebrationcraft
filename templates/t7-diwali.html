@@ -125,6 +125,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 #gallery{background:var(--bg2);}
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px;}
 .g-tile{aspect-ratio:1;border-radius:16px;background:linear-gradient(145deg,rgba(245,158,11,.04),rgba(255,255,255,.018));border:1px solid rgba(245,158,11,.1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;position:relative;overflow:hidden;cursor:none;opacity:0;transform:scale(.82);transition:border-color .3s,box-shadow .3s;}
+.g-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;}
 .g-tile::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(245,158,11,.07),transparent 55%);opacity:0;transition:opacity .35s;}
 .g-tile:hover::before{opacity:1;}
 .g-tile::after{content:'';position:absolute;top:-60%;left:-60%;width:60%;height:200%;background:linear-gradient(to right,transparent,rgba(255,255,255,.06),transparent);transform:skewX(-20deg);transition:left .55s ease;}
@@ -467,9 +468,12 @@ function openLantern(){
     {icon:'🏡',label:'Home Decor'},{icon:'📸',label:'Family Photos'},{icon:'🎵',label:'Festival Songs'},
     {icon:'🌺',label:'Flower Decor'},{icon:'💫',label:'Pure Joy'},{icon:'🪔',label:'Always Bright'},
   ];
-  items.forEach((m,i)=>{
+  const PHOTO_URLS=(function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e){}return [];})();
+  if(PHOTO_URLS.length>items.length){for(var ck=items.length;ck<PHOTO_URLS.length;ck++)items.push(items[ck%items.length]);}
+  var GSHOW=PHOTO_URLS.length>0?PHOTO_URLS.length:items.length;
+  items.slice(0,GSHOW).forEach((m,i)=>{
     const t=document.createElement('div');t.className='g-tile';
-    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${m.icon}</span><span class="g-label">${m.label}</span>`;
+    if(PHOTO_URLS[i]){var pim=document.createElement('img');pim.src=PHOTO_URLS[i];pim.alt='Memory '+(i+1);pim.loading='lazy';t.appendChild(pim);}else{t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${m.icon}</span><span class="g-label">${m.label}</span>`;}
     t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.2)';curR.style.transform='translate(-50%,-50%) scale(1.6)';curR.style.borderColor='rgba(252,211,77,.9)';});
     t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(252,211,77,.45)';});
     grid.appendChild(t);

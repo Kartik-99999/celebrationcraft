@@ -6,6 +6,7 @@
 <title>Customize Your Template — CelebrationCraft</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="assets/template-engine.js"></script>
 <style>
 :root {
   --bg:      #080A0E;
@@ -402,7 +403,7 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
         <div style="font-size:.7rem;color:var(--muted);line-height:1.6;">
           • Your site generates instantly<br>
           • Download link sent to your WhatsApp<br>
-          • Shareable URL ready in 2 minutes<br>
+          • Download ready instantly after payment<br>
           • Full refund if not satisfied
         </div>
       </div>
@@ -541,6 +542,7 @@ const TEMPLATES = [
   {id:'t8-achievement',     name:'Achievement Unlocked',price:100, cat:'achievement', bg:'linear-gradient(135deg,#05080A,#080D10)', icons:['🏆','⚡','🎯'], accent:'#00FF88', file:'t8-achievement.html'},
   // ANNIVERSARY EXTRA
   {id:'t1-roast-birthday',  name:'OG Roast Birthday',   price:100, cat:'birthday',    bg:'linear-gradient(135deg,#0A090E,#0D0A14)', icons:['😤','🏆','📻'], accent:'#3B82F6', file:'t1-roast-birthday.html'},
+  {id:'t2-tokyo-neon',      name:'Tokyo Neon',          price:100, cat:'birthday',    bg:'linear-gradient(135deg,#05030A,#0A0618)', icons:['🌃','⚡','💜'], accent:'#00F5FF', file:'t2-tokyo-neon.html'},
   // CUSTOM
   {id:'custom',             name:'Custom Design',        price:500, cat:'custom',      bg:'linear-gradient(135deg,#0a0a1a,#0d1117)', icons:['✨','🎨','⭐'], accent:'#A78BFA', file:null},
 ];
@@ -665,6 +667,67 @@ function goToStep(n){
 }
 
 // ── LIVE PREVIEW ──
+function esc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escCssColor(c, fallback){
+  return /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : fallback;
+}
+const templateCache = {};
+let previewReq = 0;
+
+// Real-template preview: fetch the actual template file, render it with the
+// shared engine, and show it in a sandboxed iframe. Falls back to the mock
+// card when the file cannot load (e.g. file:// preview). A request token
+// guards the async race when users switch templates quickly.
+async function renderRealPreview(){
+  const t = state.template;
+  const prev = document.getElementById('template-preview');
+  const emptyEl = document.getElementById('empty-state');
+  if(emptyEl) emptyEl.style.display = 'none';
+  if(prev) prev.style.display = 'block';
+  const my = ++previewReq;
+  let html = '';
+  try{
+    if(t && t.file){
+      if(!templateCache[t.file]){
+        const resp = await fetch('templates/' + t.file);
+        if(!resp.ok) throw new Error('template fetch failed');
+        templateCache[t.file] = await resp.text();
+      }
+      if(my !== previewReq) return; // stale: user moved on
+      const vars = CCEngine.buildVars({
+        name: state.name, tagline: state.tagline, message: state.message,
+        from: state.from, occasion: state.occasion, color: state.color,
+        photoCount: state.photoCount,
+        photoUrls: state.photos.map(p => p.url),
+      }, { allowBlob: true });
+      html = CCEngine.render(templateCache[t.file], vars);
+    }
+  } catch(e){ html = ''; }
+  if(my !== previewReq) return;
+  if(html) renderPreviewFrame(prev, html);
+  else renderMockPreview();
+}
+
+function renderPreviewFrame(prev, html){
+  prev.innerHTML = '';
+  const badge = document.createElement('div');
+  badge.style.cssText = 'position:absolute;top:.5rem;right:.5rem;display:flex;align-items:center;gap:.3rem;padding:.18rem .55rem;border-radius:100px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);font-size:.55rem;color:#34D399;z-index:10;';
+  badge.textContent = '● LIVE PREVIEW';
+  const ifr = document.createElement('iframe');
+  ifr.setAttribute('sandbox', 'allow-scripts');
+  ifr.style.cssText = 'width:100%;height:490px;border:none;background:#0D1017;';
+  ifr.title = 'Template preview';
+  prev.appendChild(badge);
+  prev.appendChild(ifr);
+  try{
+    const doc = ifr.contentDocument || ifr.contentWindow.document;
+    doc.open(); doc.write(html); doc.close();
+  }catch(e){ renderMockPreview(); }
+}
+
 function updatePreview(){
   if(!state.template) return;
   const nameEl=document.getElementById('f-name');
@@ -678,11 +741,17 @@ function updatePreview(){
   const sw=document.querySelector('.swatch.active');
   if(sw) state.color=sw.dataset.color;
 
-  const name=state.name||'Your Loved One';
-  const tagline=state.tagline||'Wishing you a wonderful day!';
-  const message=state.message||'Your personal message will appear here...';
-  const from=state.from||'With love';
-  const c=state.color||state.template.accent;
+  renderRealPreview();
+}
+
+// Mock card — used only when the real template file cannot load.
+function renderMockPreview(){
+  if(!state.template) return;
+  const name=esc(state.name||'Your Loved One');
+  const tagline=esc(state.tagline||'Wishing you a wonderful day!');
+  const message=esc(state.message||'Your personal message will appear here...');
+  const from=esc(state.from||'With love');
+  const c=escCssColor(state.color||(state.template&&state.template.accent),'#3B82F6');
   const t=state.template;
   const photos=state.photos;
   const photoCount=state.photoCount;
@@ -719,7 +788,7 @@ function updatePreview(){
         <div style="font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:${c};margin-bottom:.4rem;">✦ ${getOccasionLabel(state.occasion)} ✦</div>
         <div style="font-size:clamp(1.2rem,4vw,2rem);font-weight:700;margin-bottom:.3rem;background:linear-gradient(135deg,#fff,${c});-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">${name}</div>
         <div style="font-size:.78rem;color:rgba(241,245,249,.55);font-style:italic;margin-bottom:.6rem;">${tagline}</div>
-        <div style="font-size:.58rem;color:rgba(241,245,249,.3);">🖼 ${photoCount} photos · ${t.name}</div>
+        <div style="font-size:.58rem;color:rgba(241,245,249,.3);">🖼 ${photoCount} photos · ${esc(t.name)}</div>
       </div>
       ${photoStripHTML}
       <div style="padding:1rem 1.2rem;">
@@ -824,15 +893,16 @@ async function initPayment(){
 
   showToast('Preparing your order...','info');
 
-  // Convert photos to compressed base64 using canvas (works everywhere)
-  async function fileToCompressedBase64(photo){
+  // Convert photos to compressed base64 using canvas (works everywhere).
+  // MAXDIM/QUALITY params support the quota-retry ladder below.
+  async function fileToCompressedBase64(photo, MAXDIM, QUALITY){
     return new Promise((resolve)=>{
       // Use the File object if available, otherwise use blob URL
       const img = new Image();
       img.onload = function(){
         const canvas = document.createElement('canvas');
-        // Resize to max 800px to keep sessionStorage small
-        const MAX = 800;
+        // Resize to keep sessionStorage small
+        const MAX = MAXDIM || 800;
         let w = img.width, h = img.height;
         if(w > MAX){ h = Math.round(h * MAX/w); w = MAX; }
         if(h > MAX){ w = Math.round(w * MAX/h); h = MAX; }
@@ -840,8 +910,8 @@ async function initPayment(){
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        // Compress to JPEG quality 0.7 — reduces size ~80%
-        resolve(canvas.toDataURL('image/jpeg', 0.7));
+        // Compress to JPEG — reduces size ~80%
+        resolve(canvas.toDataURL('image/jpeg', QUALITY || 0.7));
       };
       img.onerror = ()=>resolve(null);
       img.src = photo.url; // blob: URL works fine for Image element
@@ -859,8 +929,10 @@ async function initPayment(){
     base64Photos = [];
   }
 
+  // Pre-payment draft only: this local id is NEVER a paid order id. The real
+  // order id is minted server-side by /api/create-order at checkout.
   const order={
-    id: 'ORD'+Date.now(),
+    draft_id: 'DRAFT-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),
     template: state.template?.id||'t-hinglish-roast',
     templateName: state.template?.name,
     templateFile: state.template?.file,
@@ -879,23 +951,57 @@ async function initPayment(){
     status: 'pending',
   };
 
-  // Save to sessionStorage — split if too large
+  // Persist — photos are large, so retry at lower quality on quota errors.
+  // Photos are NEVER silently dropped: the user explicitly confirms
+  // proceeding without them, and the choice is flagged for downstream pages.
+  const orderNoPhotos = {...order, photoUrls:[]};
+  async function persistPhotos(photos){
+    sessionStorage.setItem('cc_checkout_order', JSON.stringify(orderNoPhotos));
+    sessionStorage.setItem('cc_photo_urls', JSON.stringify(photos));
+  }
+  let savedCount = base64Photos.length;
   try{
-    // Save photos separately to avoid 5MB limit
-    const orderNoPhotos = {...order, photoUrls:[]};
-    sessionStorage.setItem('cc_checkout_order', JSON.stringify(orderNoPhotos));
-    sessionStorage.setItem('cc_photo_urls', JSON.stringify(base64Photos));
+    await persistPhotos(base64Photos);
+    sessionStorage.removeItem('cc_photos_degraded');
   } catch(e){
-    // If still too large, save without photos
-    console.warn('sessionStorage full, saving without photos');
-    const orderNoPhotos = {...order, photoUrls:[]};
-    sessionStorage.setItem('cc_checkout_order', JSON.stringify(orderNoPhotos));
-    sessionStorage.setItem('cc_photo_urls', JSON.stringify([]));
+    console.warn('sessionStorage quota hit, recompressing photos', e);
+    const ladder = [{max:600,q:.55},{max:480,q:.45},{max:360,q:.35}];
+    let done = false;
+    for(const step of ladder){
+      try{
+        showToast('Photos too large — compressing…','info');
+        const small = [];
+        for(const p of state.photos){ small.push(await fileToCompressedBase64(p, step.max, step.q)); }
+        await persistPhotos(small.filter(Boolean));
+        savedCount = small.filter(Boolean).length;
+        sessionStorage.removeItem('cc_photos_degraded');
+        done = true;
+        break;
+      }catch(e2){ /* try next rung */ }
+    }
+    if(!done){
+      const go = window.confirm('Your photos could not be saved (browser storage is full). Continue to payment WITHOUT photos? Your site will use placeholder art instead.');
+      const payBtn = document.getElementById('pay-btn');
+      if(!go){
+        if(payBtn){payBtn.disabled=false;payBtn.textContent='Pay with Razorpay →';}
+        showToast('Kept your photos — remove some and retry','info');
+        return;
+      }
+      try{
+        await persistPhotos([]);
+        sessionStorage.setItem('cc_photos_degraded','1');
+      }catch(e3){
+        if(payBtn){payBtn.disabled=false;payBtn.textContent='Pay with Razorpay →';}
+        showToast('Storage unavailable — try another browser','error');
+        return;
+      }
+      savedCount = 0;
+    }
   }
 
   // Save order meta to localStorage (admin dashboard — no photos)
   try{
-    const orderMeta={...order, photoUrls:[], photosCount:base64Photos.length};
+    const orderMeta={...order, photoUrls:[], photosCount:savedCount};
     const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
     orders.unshift(orderMeta);
     if(orders.length>100) orders.splice(100);

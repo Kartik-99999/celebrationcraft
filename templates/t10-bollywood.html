@@ -437,12 +437,13 @@ function openMessage(){
 // DYNAMIC GALLERY — generates exactly PHOTO_COUNT tiles
 (function(){
   const grid=document.getElementById('gallery-grid');
+  const PHOTO_URLS=(function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e){}return [];})();
   // Icon pool for placeholders
   const icons=['🎬','🎭','🎞️','📽️','🎪','🌟','🎊','💫','✨','🎈','🥂','🎂','📸','🎵','🌹','💛','😂','🤩','🔥','💥','🎯','🌺','🎨','🏆','💎','🌙','☀️','🦋','🌊','⭐'];
   const labels=['Scene 01','Action!','Cut!','Take 1','Premiere','Blockbuster','Award Night','Fan Moment','Behind the Scenes','Climax Scene','Opening Credits','Post Credits','Item Number','Interval','The Journey','Plot Twist','Character Arc','The Villain','The Hero','Final Scene','Director Cut','Box Office','Critics\' Choice','Standing Ovation','Curtain Call','The Legend','Iconic Moment','Hall of Fame','Never Seen','The Classic'];
   for(let i=0;i<PHOTO_COUNT;i++){
     const t=document.createElement('div');t.className='g-tile';
-    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span><div class="g-tile-overlay"></div>`;
+    if(PHOTO_URLS[i]){var pim=document.createElement('img');pim.src=PHOTO_URLS[i];pim.alt='Memory '+(i+1);pim.loading='lazy';t.appendChild(pim);}else{t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span><div class="g-tile-overlay"></div>`;}
     t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.2)';curR.style.borderColor='rgba(255,107,107,.9)';});
     t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(255,107,107,.4)';});
     grid.appendChild(t);

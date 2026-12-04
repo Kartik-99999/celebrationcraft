@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Harshita Bhardwaj — Finally 21 🎂</title>
+<title>{{NAME}} — {{TAGLINE}}</title>
 
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=Noto+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
@@ -491,10 +491,10 @@ footer {
 <section id="hero">
   <p class="hero-eyebrow z1" id="h-eyebrow">April 17, 2005 → April 17, 2026 &nbsp;·&nbsp; 21 Years of Didi Energy</p>
   <div class="hero-21 z1" id="h-21">21</div>
-  <h1 class="hero-title z1" id="h-title">Happy Birthday, Harshita Bhardwaj</h1>
+  <h1 class="hero-title z1" id="h-title">Happy Birthday, {{NAME}}</h1>
 
   <div class="hero-roast z1 reveal" id="h-roast">
-    Finally 21, but still stuck at 5 feet? 😏<br>
+    Finally {{AGE}}, but still stuck at 5 feet? 😏<br>
     <span>Chalo, at least your age is growing.</span><br>
     <span style="color:var(--muted);font-size:.85rem;">Aur hum sab bahut khush hain ki tune itna wait karaya. Really.</span>
   </div>
@@ -515,7 +515,7 @@ footer {
   <div class="inner">
     <span class="tag reveal">⚠️ Official Warning System</span>
     <div class="gussa-card reveal glow-blue" id="gussa-card">
-      <h2 class="gussa-headline">Harshita's <span style="color:#F87171">Gussa</span> Meter™</h2>
+      <h2 class="gussa-headline">{{FIRST_NAME}}'s <span style="color:#F87171">Gussa</span> Meter™</h2>
       <p class="gussa-sub">
         Calibrated using <strong>21 years of field data</strong>. She can go from zero to full khij in
         <strong>0.5 seconds flat</strong> — faster than your WiFi, slower than never.
@@ -554,7 +554,7 @@ footer {
 <section id="radio">
   <div class="inner">
     <span class="tag reveal">📻 Live & Unfiltered</span>
-    <h2 class="tl-headline reveal" style="text-align:center">Radio Harshita FM</h2>
+    <h2 class="tl-headline reveal" style="text-align:center">Radio {{FIRST_NAME}} FM</h2>
     <p class="reveal" style="text-align:center;color:var(--muted);font-size:.9rem;margin-top:.5rem;max-width:500px;margin-inline:auto;">
       Broadcasting non-stop since 2005. Zero breaks. Zero mute button.
       <em>24/7 Bak-Bak, live from wherever she is.</em>
@@ -580,7 +580,7 @@ footer {
         "Now Playing: Unsolicited Advice &amp; Random Facts"
       </p>
       <p style="font-size:.75rem;color:var(--muted);margin-bottom:1.2rem;">
-        — Harshita Bhardwaj · Runtime: Infinite · Genre: Kaleshi Pop
+        — {{NAME}} · Runtime: Infinite · Genre: Kaleshi Pop
       </p>
 
       <div class="vol-row">
@@ -620,7 +620,7 @@ footer {
           <span class="trophy">🏆</span>
         </div>
         <div class="award-title">Certificate of Self-Proclaimed Excellence</div>
-        <div class="award-name">Harshita Bhardwaj<br>— The Einstein of the House</div>
+        <div class="award-name">{{NAME}}<br>— The Einstein of the House</div>
         <p class="award-body">
           Awarded for <strong>21 consecutive years</strong> of believing she is always right,
           explaining things no one asked about, and giving "samajhdar" advice that somehow
@@ -700,7 +700,7 @@ footer {
     <span style="font-size:1.5rem">💙</span>
     <span style="color:var(--muted);font-size:.85rem;font-style:italic">Dil se. Chhote bhai ki taraf se.</span>
   </div>
-  <p class="footer-small reveal" style="margin-top:2rem">Happy 21st · April 17, 2026 · Made with love & zero regrets</p>
+  <p class="footer-small reveal" style="margin-top:2rem">Happy {{AGE_ORDINAL}} · {{DATE}} · Made with love & zero regrets · {{ORDER_ID}}</p>
 </footer>
 
 <script>
@@ -885,7 +885,9 @@ function burst(x,y){
 // ── GALLERY ──
 (function(){
   const grid = document.getElementById('gallery-grid');
-  for (let i = 1; i <= 21; i++) {
+  const PHOTO_URLS=(function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e){}return [];})();
+  var GTOTAL=PHOTO_URLS.length>0?PHOTO_URLS.length:21;
+  for (let i = 1; i <= GTOTAL; i++) {
     const tile = document.createElement('div');
     tile.className = 'g-tile';
     
@@ -902,7 +904,7 @@ function burst(x,y){
     }
 
     tile.innerHTML = `
-      <div style="position:absolute; inset:0; background-image:url('images/${i}.png'); background-size:${bgSize}; background-position:center; background-repeat:no-repeat; transform:${transformStr}; z-index:-1;"></div>
+      <div style="position:absolute; inset:0; background-image:url('${PHOTO_URLS[i-1]||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}'); background-size:${bgSize}; background-position:center; background-repeat:no-repeat; transform:${transformStr}; z-index:-1;"></div>
       <span class="g-num" style="position:absolute; top:12px; left:12px; z-index:2; font-family:'Syne', sans-serif; font-size:1.1rem; font-weight:700; letter-spacing:0.05em; color:rgba(255,255,255,0.95); text-shadow:0 2px 8px rgba(0,0,0,0.9); line-height:1;">${String(i).padStart(2,'0')}</span>
     `;
 

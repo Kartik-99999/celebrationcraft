@@ -400,10 +400,6 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
             <div class="pay-tab-icon">📱</div>
             <div class="pay-tab-label">UPI</div>
           </div>
-          <div class="pay-tab" onclick="setPayTab('card',this)">
-            <div class="pay-tab-icon">💳</div>
-            <div class="pay-tab-label">Card</div>
-          </div>
           <div class="pay-tab" onclick="setPayTab('netbank',this)">
             <div class="pay-tab-icon">🏦</div>
             <div class="pay-tab-label">Net Banking</div>
@@ -434,35 +430,8 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
           <style>.upi-chip{padding:.2rem .65rem;border-radius:100px;font-size:.65rem;background:rgba(255,255,255,.05);border:1px solid var(--border2);color:var(--muted);cursor:pointer;transition:all .18s;}.upi-chip:hover{border-color:rgba(96,165,250,.3);color:var(--blue-b);}</style>
         </div>
 
-        <!-- CARD -->
-        <div class="pay-panel" id="panel-card">
-          <div class="form-grid full">
-            <div class="field">
-              <label>Card Number</label>
-              <input type="text" id="f-card-num" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)"/>
-            </div>
-          </div>
-          <div class="form-grid" style="margin-top:.9rem">
-            <div class="field">
-              <label>Expiry Date</label>
-              <input type="text" id="f-card-exp" placeholder="MM / YY" maxlength="7" oninput="formatExpiry(this)"/>
-            </div>
-            <div class="field">
-              <label>CVV</label>
-              <input type="password" id="f-card-cvv" placeholder="•••" maxlength="4"/>
-            </div>
-          </div>
-          <div class="form-grid full" style="margin-top:.9rem">
-            <div class="field">
-              <label>Name on Card</label>
-              <input type="text" id="f-card-name" placeholder="KARTIK BHARDWAJ"/>
-            </div>
-          </div>
-          <div style="margin-top:.8rem;display:flex;gap:.6rem;align-items:center">
-            <span style="font-size:.65rem;color:var(--muted2)">Accepted:</span>
-            <span style="font-size:.75rem">💳 Visa &nbsp; Mastercard &nbsp; RuPay &nbsp; Amex</span>
-          </div>
-        </div>
+        <!-- NOTE: card details are NEVER collected here. All card/UPI/netbanking
+             input happens inside the Razorpay secure modal (PCI-DSS compliant). -->
 
         <!-- NET BANKING -->
         <div class="pay-panel" id="panel-netbank">
@@ -638,9 +607,12 @@ function toast(msg,type=''){
 }
 
 // ════ STATE — read from localStorage (set by customize.html) ════
-// Razorpay PUBLIC key — safe to be in frontend code
-// Only the SECRET key must stay on server (in Vercel env vars)
-let RAZORPAY_KEY = 'rzp_test_SoPmr8EyWJRuZY';
+// Razorpay public key is fetched from /api/create-order at pay time.
+// It is NEVER hardcoded here (keeps test keys out of source).
+function esc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 
 let ORDER = {
   template: 'Luxury Dark Birthday',
@@ -768,15 +740,8 @@ function validatePhone(el){
   el.classList.toggle('err', el.value.length > 0 && el.value.length !== 10);
 }
 
-function formatCard(el){
-  let v = el.value.replace(/\D/g,'').substring(0,16);
-  el.value = v.replace(/(.{4})/g,'$1 ').trim();
-}
-function formatExpiry(el){
-  let v = el.value.replace(/\D/g,'');
-  if(v.length >= 2) v = v.substring(0,2) + ' / ' + v.substring(2,4);
-  el.value = v;
-}
+// NOTE: card formatting helpers removed — card input lives only in the
+// Razorpay secure modal. See panel note in the payment-method section.
 
 // ════ PAYMENT METHOD TABS ════
 let activePayTab = 'upi';
@@ -803,14 +768,9 @@ function validateUPI(){
     status.style.color = '#FB7185';
     return;
   }
-  status.textContent = 'Verifying...';
-  status.style.color = 'var(--muted)';
-  // Simulate UPI verification (replace with real API if needed)
-  setTimeout(()=>{
-    status.textContent = '✓ UPI ID verified';
-    status.style.color = 'var(--green-b)';
-    toast('UPI ID verified ✓', 'success');
-  }, 1200);
+  // Honest format-only check. Real UPI authorization happens in Razorpay.
+  status.textContent = '✓ Format looks OK — you will confirm in Razorpay';
+  status.style.color = 'var(--green-b)';
 }
 
 // ════ WALLET ════
@@ -833,10 +793,6 @@ function validateForm(){
     const upi = document.getElementById('f-upi').value.trim();
     if(!upi){ toast('Please enter your UPI ID','error'); document.getElementById('f-upi').focus(); return false; }
   }
-  if(activePayTab === 'card'){
-    const cardNum = document.getElementById('f-card-num').value.replace(/\s/g,'');
-    if(cardNum.length < 16){ toast('Please enter a valid card number','error'); return false; }
-  }
   if(activePayTab === 'netbank'){
     if(!document.getElementById('f-bank').value){ toast('Please select your bank','error'); return false; }
   }
@@ -844,62 +800,83 @@ function validateForm(){
 }
 
 // ════ RAZORPAY PAYMENT ════
+// Server is the price authority. Order + key come from /api/create-order;
+// payment is verified via /api/verify-payment before anything is marked paid.
+// There is NO client-side fallback — API failure fails loudly.
 async function initPayment(){
   if(!validateForm()) return;
 
-  const name   = document.getElementById('f-fullname').value.trim();
-  const email  = document.getElementById('f-email').value.trim();
+  const name   = document.getElementById('f-fullname').value.trim().slice(0,120);
+  const email  = document.getElementById('f-email').value.trim().slice(0,254);
   const phone  = '+91' + document.getElementById('f-phone').value.trim();
-  const amount = ORDER.finalAmount;
 
   document.getElementById('pay-loading').classList.add('show');
 
-  // Try to create server-side order (only works on Vercel)
-  let razorpayOrderId = null;
+  // One idempotency key per checkout attempt: double-clicks / retries reuse it
+  // so the server never mints duplicate Razorpay orders.
+  if(!window.__ccIdemKey && window.crypto && crypto.randomUUID) window.__ccIdemKey = crypto.randomUUID();
+  const idemKey = window.__ccIdemKey || String(Date.now());
+
+  // 1. Create server-side order (authoritative price + public key)
+  let serverOrder;
   try {
     const resp = await fetch('/api/create-order', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ amount, currency: 'INR', template: ORDER.templateName, name }),
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idemKey },
+      body: JSON.stringify({
+        templateFile: ORDER.templateFile,
+        coupon: ORDER.couponApplied || '',
+        amount_expected: ORDER.finalAmount,
+        name,
+        occasion: document.getElementById('f-occasion')?.value || ORDER.occasion,
+      }),
     });
-    if(resp.ok){
-      const data = await resp.json();
-      razorpayOrderId = data.order_id;
+    const data = await resp.json().catch(()=>({}));
+    if(!resp.ok){
+      document.getElementById('pay-loading').classList.remove('show');
+      toast(data.error || 'Could not start payment. Please try again.', 'error');
+      return;
     }
-  } catch(e){ console.warn('API unavailable, using client-side mode'); }
+    // Zero-value path: coupon covered the full amount — claim the free order
+    // (server-signed token, no Razorpay modal) instead of charging Rs 0.
+    if(data.free && data.claim_token){
+      await claimFreeOrder(data, { name, email, phone });
+      return;
+    }
+    if(!data.order_id || !data.key){
+      document.getElementById('pay-loading').classList.remove('show');
+      toast('Could not start payment. Please try again.', 'error');
+      return;
+    }
+    serverOrder = data;
+  } catch(e){
+    console.warn('create-order failed:', e);
+    document.getElementById('pay-loading').classList.remove('show');
+    toast('Payment service unavailable. Please check your connection and try again.', 'error');
+    return;
+  }
+
+  const amount = serverOrder.amount / 100; // server-authoritative rupees
 
   const options = {
-    key: RAZORPAY_KEY,
-    amount: amount * 100,
-    currency: 'INR',
-    order_id: razorpayOrderId || undefined,
+    key: serverOrder.key,
+    amount: serverOrder.amount,
+    currency: serverOrder.currency || 'INR',
+    order_id: serverOrder.order_id,
     name: 'CelebrationCraft',
     description: (ORDER.templateName || 'Celebration Site') + ' · ₹' + amount,
-    image: 'https://via.placeholder.com/80x80/3B82F6/ffffff?text=CC',
     prefill: { name, email, contact: phone },
-    theme: { color: ORDER.color || '#3B82F6' },
+    theme: { color: /^#[0-9a-fA-F]{6}$/.test(ORDER.color || '') ? ORDER.color : '#3B82F6' },
 
     handler: function(response){
-      document.getElementById('pay-loading').classList.remove('show');
-      onPaymentSuccess({
-        razorpay_payment_id: response.razorpay_payment_id,
-        razorpay_order_id:   response.razorpay_order_id || ('ORD' + Date.now()),
-        razorpay_signature:  response.razorpay_signature || 'VERIFIED',
-        customer_name:  name,
-        customer_email: email,
-        customer_phone: phone,
-        amount,
-        template:    ORDER.template,
-        occasion:    document.getElementById('f-occasion')?.value || ORDER.occasion,
-        celeb_name:  document.getElementById('f-celeb-name')?.value,
-        notes:       document.getElementById('f-notes')?.value,
-        coupon:      ORDER.couponApplied,
-      });
+      // 2. Verify with server BEFORE marking anything paid
+      verifyAndComplete(response, { name, email, phone, amount });
     },
 
     modal: {
       ondismiss: function(){
         document.getElementById('pay-loading').classList.remove('show');
+        reportOutcome(serverOrder.order_id, null, 'cancelled', '');
         toast('Payment cancelled. Try again anytime.', 'info');
       }
     }
@@ -909,13 +886,107 @@ async function initPayment(){
     document.getElementById('pay-loading').classList.remove('show');
     try{
       const rzp = new Razorpay(options);
-      rzp.on('payment.failed', function(resp){ onPaymentFailed(resp.error); });
+      rzp.on('payment.failed', function(resp){ onPaymentFailed(resp.error, serverOrder.order_id); });
       rzp.open();
     } catch(e){
       console.error('Razorpay error:', e);
-      toast('Payment gateway error: ' + e.message, 'error');
+      toast('Payment gateway failed to load. Please try again.', 'error');
     }
   }, 500);
+}
+
+// Report failure/cancel outcomes so the server can track them.
+// This endpoint can only record failure — it never grants paid rights.
+async function reportOutcome(rzpOrderId, localOrderId, outcome, reason){
+  try{
+    await fetch('/api/payment-event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        razorpay_order_id: rzpOrderId || undefined,
+        local_order_id: localOrderId || undefined,
+        outcome,
+        reason: String(reason || '').slice(0, 300),
+      }),
+    });
+  } catch(e){ console.warn('payment-event failed:', e); }
+}
+
+// Claim a zero-value (fully discounted) order with the server-signed token.
+async function claimFreeOrder(data, ctx){
+  try{
+    const resp = await fetch('/api/claim-free-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ claim_token: data.claim_token }),
+    });
+    const claim = await resp.json().catch(()=>({}));
+    document.getElementById('pay-loading').classList.remove('show');
+    if(!resp.ok || !claim.verified){
+      toast(claim.error || 'Free order claim failed. Please try again.', 'error');
+      return;
+    }
+    try{ sessionStorage.setItem('cc_entitlement', claim.entitlement || ''); }catch(e){}
+    window.__ccIdemKey = null; // order complete — next attempt gets a fresh key
+    onPaymentSuccess({
+      razorpay_payment_id: claim.payment_id,
+      razorpay_order_id: claim.order_id,
+      customer_name: ctx.name,
+      customer_email: ctx.email,
+      customer_phone: ctx.phone,
+      amount: 0,
+      template: ORDER.template,
+      occasion: document.getElementById('f-occasion')?.value || ORDER.occasion,
+      celeb_name: document.getElementById('f-celeb-name')?.value,
+      notes: document.getElementById('f-notes')?.value,
+      coupon: ORDER.couponApplied,
+    });
+  } catch(e){
+    console.warn('claim-free-order failed:', e);
+    document.getElementById('pay-loading').classList.remove('show');
+    toast('Free order claim failed. Please try again.', 'error');
+  }
+}
+
+// Verify signature server-side; only then build the paid order.
+async function verifyAndComplete(response, ctx){
+  document.getElementById('pay-loading').classList.add('show');
+  try{
+    const resp = await fetch('/api/verify-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        razorpay_order_id: response.razorpay_order_id,
+        razorpay_payment_id: response.razorpay_payment_id,
+        razorpay_signature: response.razorpay_signature,
+      }),
+    });
+    const data = await resp.json().catch(()=>({}));
+    document.getElementById('pay-loading').classList.remove('show');
+    if(!resp.ok || !data.verified){
+      toast(data.error || 'Payment verification failed. Contact support if money was deducted.', 'error');
+      return;
+    }
+    try{ sessionStorage.setItem('cc_entitlement', data.entitlement || ''); }catch(e){}
+    window.__ccIdemKey = null; // order complete — next attempt gets a fresh key
+    onPaymentSuccess({
+      razorpay_payment_id: data.payment_id,
+      razorpay_order_id: data.order_id,
+      customer_name: ctx.name,
+      customer_email: ctx.email,
+      customer_phone: ctx.phone,
+      amount: ctx.amount,
+      template: ORDER.template,
+      occasion: document.getElementById('f-occasion')?.value || ORDER.occasion,
+      celeb_name: document.getElementById('f-celeb-name')?.value,
+      notes: document.getElementById('f-notes')?.value,
+      coupon: ORDER.couponApplied,
+    });
+  } catch(e){
+    console.warn('verify-payment failed:', e);
+    document.getElementById('pay-loading').classList.remove('show');
+    toast('Verification unavailable. Contact support if money was deducted.', 'error');
+  }
 }
 
 // ════ ON SUCCESS ════
@@ -925,10 +996,10 @@ function onPaymentSuccess(data){
   const occasion  = document.getElementById('f-occasion')?.value  || ORDER.occasion || 'birthday';
   const notes     = document.getElementById('f-notes')?.value     || ORDER.message  || '';
 
+  // NOTE: reached only after server verification. IDs are server-issued.
   const order = {
-    id:             data.razorpay_order_id || ORDER.id || ('ORD' + Date.now()),
+    id:             data.razorpay_order_id,
     payment_id:     data.razorpay_payment_id,
-    signature:      data.razorpay_signature,
     // Customer
     customer_name:  data.customer_name,
     customer_email: data.customer_email,
@@ -980,9 +1051,10 @@ function onPaymentSuccess(data){
   // fetch('/api/generate', { method:'POST', body: JSON.stringify(order) })
 }
 
-function onPaymentFailed(error){
+function onPaymentFailed(error, rzpOrderId){
+  reportOutcome(rzpOrderId || null, null, 'failed', (error && error.description) || '');
   document.getElementById('fail-reason').textContent =
-    error.description || 'Payment was not completed. No money was deducted.';
+    (error && error.description) || 'Payment was not completed. No money was deducted.';
   document.getElementById('fail-screen').classList.add('show');
 }
 
@@ -1003,13 +1075,13 @@ function saveOrder(order){
 function showSuccess(order){
   document.getElementById('success-order-id').textContent = 'Order ID: ' + order.id;
   document.getElementById('success-order-box').innerHTML = `
-    <div class="success-order-row"><span class="lbl">Customer</span><span class="val">${order.customer_name || order.name}</span></div>
-    <div class="success-order-row"><span class="lbl">Template</span><span class="val">${order.templateName || order.template}</span></div>
-    <div class="success-order-row"><span class="lbl">Occasion</span><span class="val">${order.occasion}</span></div>
-    <div class="success-order-row"><span class="lbl">For</span><span class="val">${order.name || '—'}</span></div>
-    <div class="success-order-row"><span class="lbl">Photos</span><span class="val">${order.photoCount || order.photos} photos</span></div>
-    <div class="success-order-row"><span class="lbl">Payment</span><span class="val" style="font-size:.72rem;color:var(--muted)">${order.payment_id || 'DEMO'}</span></div>
-    <div class="success-order-row"><span class="lbl">Amount Paid</span><span class="val" style="color:var(--green-b)">₹${order.amount}</span></div>
+    <div class="success-order-row"><span class="lbl">Customer</span><span class="val">${esc(order.customer_name || order.name)}</span></div>
+    <div class="success-order-row"><span class="lbl">Template</span><span class="val">${esc(order.templateName || order.template)}</span></div>
+    <div class="success-order-row"><span class="lbl">Occasion</span><span class="val">${esc(order.occasion)}</span></div>
+    <div class="success-order-row"><span class="lbl">For</span><span class="val">${esc(order.name || '—')}</span></div>
+    <div class="success-order-row"><span class="lbl">Photos</span><span class="val">${esc(order.photoCount || order.photos)} photos</span></div>
+    <div class="success-order-row"><span class="lbl">Payment</span><span class="val" style="font-size:.72rem;color:var(--muted)">${esc(order.payment_id || '')}</span></div>
+    <div class="success-order-row"><span class="lbl">Amount Paid</span><span class="val" style="color:var(--green-b)">₹${esc(order.amount)}</span></div>
   `;
 
   const screen = document.getElementById('success-screen');

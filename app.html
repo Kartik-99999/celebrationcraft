@@ -439,7 +439,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
 
   <!-- HERO -->
   <section id="hero-sec" class="z">
-    <div class="hero-badge"><div class="hero-badge-dot"></div>Live Now — 25 Premium Templates</div>
+    <div class="hero-badge"><div class="hero-badge-dot"></div>Live Now — 28 Premium Templates</div>
     <h1 class="hero-h1">Beautiful <span class="grad">Celebration Websites</span><br><em>delivered in minutes</em></h1>
     <p class="hero-sub">Pick a template, upload your photos, pay ₹100 — get a stunning personalised website for any occasion. No coding. No hassle. Just joy.</p>
     <div class="hero-actions">
@@ -540,7 +540,8 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
       <div class="reveal" style="text-align:center"><span class="section-tag">Simple Pricing</span></div>
       <h2 class="section-h2 reveal" style="text-align:center">No hidden charges. <em>Ever.</em></h2>
       <div class="price-grid">
-        <div class="p-card reveal">
+        <div class="p-card featured reveal">
+          <div class="p-feat-badge">POPULAR</div>
           <div class="p-name">Starter</div>
           <div class="p-price"><sup>₹</sup>100</div>
           <div class="p-note">one-time payment</div>
@@ -548,24 +549,10 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
             <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>1 Premium Template</div>
             <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Up to 21 Photos</div>
             <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Instant Download</div>
-            <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Shareable Link</div>
+            <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>WhatsApp Delivery</div>
             <div class="p-feat no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Custom Design</div>
           </div>
           <button class="p-cta outline" onclick="showPage('customizer')">Get Started</button>
-        </div>
-        <div class="p-card featured reveal">
-          <div class="p-feat-badge">POPULAR</div>
-          <div class="p-name">Premium</div>
-          <div class="p-price"><sup>₹</sup>199</div>
-          <div class="p-note">one-time · best value</div>
-          <div class="p-feats">
-            <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>3 Template Options</div>
-            <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Unlimited Photos</div>
-            <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Instant Download</div>
-            <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Priority Support</div>
-            <div class="p-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Music Background</div>
-          </div>
-          <button class="p-cta fill" onclick="showPage('customizer')">Choose Premium →</button>
         </div>
         <div class="p-card reveal">
           <div class="p-name">Custom</div>
@@ -955,16 +942,37 @@ function showPage(id){
 function scrollTo(sel){document.querySelector(sel)?.scrollIntoView({behavior:'smooth'});}
 
 // ════ LANDING ════
+// Full catalog — mirrors templates/registry.json (28 templates + custom).
 const TEMPLATES=[
-  {id:1,title:'Luxury Dark Birthday',sub:'Premium glassmorphism with particle effects',cat:'birthday',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#1a0a2e,#0d1117)',icons:['🎂','✨','🎊'],accent:'#3B82F6'},
-  {id:2,title:'Roast & Celebrate',sub:'Funny Hinglish roast style for siblings',cat:'birthday',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#0d1117,#1a1005)',icons:['😤','🎂','💙'],accent:'#8B5CF6'},
-  {id:3,title:'Floral Elegance',sub:'Soft cream and gold floral birthday',cat:'birthday',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#1a100a,#0d1117)',icons:['🌸','🎂','🌺'],accent:'#EC4899'},
-  {id:4,title:'Golden Anniversary',sub:'Luxury gold & black for couples',cat:'anniversary',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#1a1505,#0d1117)',icons:['💍','✨','❤️'],accent:'#F59E0B'},
-  {id:5,title:'25 Years Together',sub:'Silver jubilee anniversary special',cat:'anniversary',price:'₹100',bg:'linear-gradient(135deg,#0a1020,#0d1117)',icons:['💑','🥂','🌟'],accent:'#94A3B8'},
-  {id:6,title:'Graduation Glory',sub:'Academic achievement celebration',cat:'graduation',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#051a10,#0d1117)',icons:['🎓','📚','🏆'],accent:'#10B981'},
-  {id:7,title:'Dream Wedding',sub:'Elegant wedding celebration site',cat:'wedding',price:'₹100',bg:'linear-gradient(135deg,#1a0515,#0d1117)',icons:['💒','💍','🌹'],accent:'#F43F5E'},
-  {id:8,title:'Farewell Vibes',sub:'Send-off with style and memories',cat:'farewell',price:'₹100',bg:'linear-gradient(135deg,#0a0a18,#0d1117)',icons:['🎉','✈️','🌟'],accent:'#60A5FA'},
-  {id:9,title:'Custom Design',sub:'Fully bespoke — your vision, our craft',cat:'custom',badge:'custom',price:'₹500',bg:'linear-gradient(135deg,#0a0a1a,#0d1117)',icons:['✨','🎨','⭐'],accent:'#A78BFA'},
+  {id:1,title:'Hinglish Roast Birthday',sub:'Gussa Meter™ + Radio FM + Smajhdar Award — desi humour at its finest',cat:'birthday',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#07050A,#0C0910)',icons:['😤','🎂','💜'],accent:'#8B5CF6',file:'t-hinglish-roast.html'},
+  {id:2,title:'Aurora Borealis Birthday',sub:'Northern lights canvas + Wish Lanterns + Constellation name writer',cat:'birthday',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#010608,#020A0E)',icons:['🌌','✨','❄️'],accent:'#00D4AA',file:'t-aurora-birthday.html'},
+  {id:3,title:'Bollywood Birthday',sub:'Clapper snap + Filmi Dialogue carousel + Film Reel meter — action!',cat:'birthday',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#080500,#0F0900)',icons:['🎬','🎭','🎂'],accent:'#E63946',file:'t-bollywood-birthday.html'},
+  {id:4,title:'Space Odyssey Birthday',sub:'Orbit system + Mission Control + Rocket launch animation',cat:'birthday',price:'₹100',bg:'linear-gradient(135deg,#020308,#03050E)',icons:['🚀','🌌','⭐'],accent:'#4361EE',file:'t-space-birthday.html'},
+  {id:5,title:'Lo-Fi Vintage Birthday',sub:'Cassette player + VHS rewind + Lo-Fi quote shuffle — warm nostalgia',cat:'birthday',price:'₹100',bg:'linear-gradient(135deg,#0A0602,#120900)',icons:['📼','🎵','☕'],accent:'#F59E0B',file:'t-lofi-birthday.html'},
+  {id:6,title:'Aurora & Ice Crystals',sub:'Aurora canvas + Crystal personality meter + Constellation writer',cat:'birthday',price:'₹100',bg:'linear-gradient(135deg,#010608,#020A0E)',icons:['🌌','💎','🏮'],accent:'#00D4AA',file:'t9-aurora-birthday.html'},
+  {id:7,title:'Retro Bollywood Reel',sub:'Film strip header + Dialogue carousel + Circular reel progress meter',cat:'birthday',price:'₹100',bg:'linear-gradient(135deg,#080500,#120800)',icons:['🎞️','🎬','🌟'],accent:'#E63946',file:'t10-bollywood.html'},
+  {id:8,title:'Space Mission Control',sub:'Orbit system + Mission control terminal + Asteroid photo gallery',cat:'birthday',price:'₹100',bg:'linear-gradient(135deg,#020308,#05081A)',icons:['🚀','🪐','🌙'],accent:'#4361EE',file:'t11-space-odyssey.html'},
+  {id:9,title:'Luxury Dark Birthday',sub:'Giant number hero + Timeline + Particle canvas — cinematic elegance',cat:'birthday',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#0B0D11,#0F1117)',icons:['🎂','✨','💙'],accent:'#3B82F6',file:'t1-luxury-birthday.html'},
+  {id:10,title:'Desi Roast 2.0',sub:'Gussa Meter + Roast cards + Radio FM + Smajhdar Award — upgraded',cat:'birthday',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#07050A,#0C0910)',icons:['🔥','😂','🏆'],accent:'#8B5CF6',file:'t13-hinglish-roast.html'},
+  {id:11,title:'OG Roast Birthday',sub:'Original roast — Gussa Meter + Radio FM + Smajhdar Award',cat:'birthday',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#0A090E,#0D0A14)',icons:['😤','🏆','📻'],accent:'#3B82F6',file:'t1-roast-birthday.html'},
+  {id:12,title:'Tokyo Neon',sub:'Glitch terminal + Neon cursor + Server-room romance — cyberpunk edge',cat:'birthday',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#05030A,#0A0618)',icons:['🌃','⚡','💜'],accent:'#00F5FF',file:'t2-tokyo-neon.html'},
+  {id:13,title:'Jazz Club Anniversary',sub:'Spinning vinyl + Love song jukebox + Dynamic candlelight per year',cat:'anniversary',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#070402,#0C0703)',icons:['🎷','💛','🕯️'],accent:'#D97706',file:'t-jazz-anniversary.html'},
+  {id:14,title:'Golden Anniversary',sub:'Love Meter™ + Love story timeline + Vow reveal with confetti burst',cat:'anniversary',price:'₹100',bg:'linear-gradient(135deg,#0C0904,#111006)',icons:['💍','✨','💛'],accent:'#D4A843',file:'t2-golden-anniversary.html'},
+  {id:15,title:'Vinyl Jazz Anniversary',sub:'Vinyl player click-to-play + Jukebox + Polaroid gallery with rotation',cat:'anniversary',price:'₹100',bg:'linear-gradient(135deg,#070402,#0C0703)',icons:['🎷','📻','💛'],accent:'#D97706',file:'t12-jazz-anniversary.html'},
+  {id:16,title:'Dark Rose Wedding',sub:'ECG heartbeat + Vow Machine carousel + Ring reveal with confetti',cat:'wedding',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#080408,#100810)',icons:['💒','🌹','💍'],accent:'#F43F5E',file:'t-dark-wedding.html'},
+  {id:17,title:'Velvet Wedding',sub:'Rose petals animation + Vow Machine + Love story timeline + Ring reveal',cat:'wedding',price:'₹100',bg:'linear-gradient(135deg,#080408,#100810)',icons:['💍','🌹','❤️'],accent:'#F43F5E',file:'t4-dark-wedding.html'},
+  {id:18,title:'Gamer Graduation',sub:'XP bars + Achievement unlocks + Boss HP battle drain — level up!',cat:'graduation',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#05080A,#080D10)',icons:['🎓','🏆','⚡'],accent:'#00FF88',file:'t-gamer-graduation.html'},
+  {id:19,title:'Graduation Glory',sub:'Academic XP bar + Achievement cards + Diploma reveal with burst',cat:'graduation',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#020D08,#051a10)',icons:['🎓','📚','🌟'],accent:'#10B981',file:'t3-graduation-glory.html'},
+  {id:20,title:'Cyberpunk Farewell',sub:'Speed of friendship meter + Playlist player + Memory capsule reveal',cat:'farewell',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#020408,#04080F)',icons:['✈️','💙','🌙'],accent:'#00BFFF',file:'t-cyberpunk-farewell.html'},
+  {id:21,title:'Botanical Farewell',sub:'Dark floral aesthetic + Memory garden + Petal bloom reveal',cat:'farewell',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#030805,#050E08)',icons:['🌿','🦋','✈️'],accent:'#34D399',file:'t-botanical-farewell.html'},
+  {id:22,title:'Farewell Vibes',sub:'Speedometer friendship meter + Radio playlist + Memory capsule + Stars',cat:'farewell',price:'₹100',bg:'linear-gradient(135deg,#020408,#04080F)',icons:['✈️','🎵','💫'],accent:'#3B82F6',file:'t5-farewell-vibes.html'},
+  {id:23,title:'Diwali Festival',sub:'5 interactive diya lighting + Firework canvas + Diwali wishes carousel',cat:'diwali',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#0A0500,#120800)',icons:['🪔','🎆','🌸'],accent:'#F59E0B',file:'t-diwali-festival.html'},
+  {id:24,title:'Diwali Dark',sub:'Tap diyas to light + All-lit fireworks + Hinglish wishes + Rangoli SVG',cat:'diwali',price:'₹100',bg:'linear-gradient(135deg,#0A0500,#120800)',icons:['🪔','✨','🎊'],accent:'#F59E0B',file:'t7-diwali.html'},
+  {id:25,title:'Celestial Baby Shower',sub:'Dual ECG heartbeat + Gender reveal 3-button + Baby milestone grid',cat:'baby',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#04060A,#060A0F)',icons:['🌙','👶','💜'],accent:'#A78BFA',file:'t-celestial-baby.html'},
+  {id:26,title:'Baby Shower',sub:'ECG + Interactive gender reveal + Milestone countdown + Letter reveal',cat:'baby',price:'₹100',bg:'linear-gradient(135deg,#04060A,#060A0F)',icons:['🌙','⭐','💜'],accent:'#A78BFA',file:'t6-baby-shower.html'},
+  {id:27,title:'Art Deco Achievement',sub:'Trophy 3D reveal + Skill tree nodes + Boss HP battle drain — cinematic',cat:'achievement',badge:'new',price:'₹100',bg:'linear-gradient(135deg,#05080A,#080D10)',icons:['🏆','💎','👑'],accent:'#FFD700',file:'t-artdeco-achievement.html'},
+  {id:28,title:'Achievement Unlocked',sub:'Matrix rain BG + XP stats + Skill tree + Boss defeat → confetti',cat:'achievement',badge:'popular',price:'₹100',bg:'linear-gradient(135deg,#05080A,#080D10)',icons:['🏆','⚡','🎯'],accent:'#00FF88',file:'t8-achievement.html'},
+  {id:29,title:'Custom Design',sub:'Fully bespoke — your vision, our craft',cat:'custom',badge:'custom',price:'₹500',bg:'linear-gradient(135deg,#0a0a1a,#0d1117)',icons:['✨','🎨','⭐'],accent:'#A78BFA',file:null,custom:true},
 ];
 
 function buildLandingTemplates(filter='all'){
@@ -1007,7 +1015,7 @@ function buildTmplThumbs(){
   const g=document.getElementById('tmpl-thumbs');g.innerHTML='';
   TEMPLATES.forEach(t=>{
     const d=document.createElement('div');d.className='tt';d.id='tt'+t.id;
-    d.innerHTML=`<div class="tt-img" style="background:${t.bg}">${t.icons.map(i=>`<span>${i}</span>`).join('')}</div><div class="tt-info"><div class="tt-name">${t.title}</div><div class="tt-price">₹${t.id===9?'500':'100'}</div></div><div class="tt-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>`;
+    d.innerHTML=`<div class="tt-img" style="background:${t.bg}">${t.icons.map(i=>`<span>${i}</span>`).join('')}</div><div class="tt-info"><div class="tt-name">${t.title}</div><div class="tt-price">${t.price}</div></div><div class="tt-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>`;
     d.onclick=()=>selTemplate(t);
     g.appendChild(d);hoverCur(d);
   });
@@ -1042,6 +1050,10 @@ function nextStep(){
 }
 
 // ── PREVIEW ──
+function esc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 function updatePreview(){
   if(!S.template)return;
   S.name=document.getElementById('f-name')?.value||S.name;
@@ -1049,9 +1061,10 @@ function updatePreview(){
   S.message=document.getElementById('f-msg')?.value||S.message;
   S.from=document.getElementById('f-from')?.value||S.from;
   S.occasion=document.getElementById('f-occ')?.value||S.occasion;
-  const name=S.name||'Your Loved One',tag=S.tagline||'Wishing you a wonderful day!',
-        msg=S.message||'Your personal message will appear here...',
-        frm=S.from||'With love',c=S.color,t=S.template;
+  const name=esc(S.name||'Your Loved One'),tag=esc(S.tagline||'Wishing you a wonderful day!'),
+        msg=esc(S.message||'Your personal message will appear here...'),
+        frm=esc(S.from||'With love'),
+        c=(/^#[0-9a-fA-F]{3,8}$/.test(S.color||'')?S.color:'#3B82F6'),t=S.template;
 
   const heroImg=S.photos.length>0
     ?`<img src="${S.photos[0].url}" style="width:88px;height:88px;border-radius:50%;object-fit:cover;border:3px solid ${c};box-shadow:0 0 0 4px ${c}28;margin:0 auto 1rem;display:block;"/>`
@@ -1130,43 +1143,33 @@ function fillSummary(){
   document.getElementById('sum-n').textContent=S.name||'—';
   document.getElementById('sum-p').textContent=S.photos.length+' photos';
   document.getElementById('sum-o').textContent=occLabel(S.occasion);
-  document.getElementById('sum-price').textContent=`₹${S.template?.id===9?500:100}`;
+  document.getElementById('sum-price').textContent=`${S.template?.price||'₹100'}`;
 }
 
 // ── PAYMENT ──
+// All payments go through the server-verified checkout flow (checkout.html ->
+// /api/create-order -> Razorpay -> /api/verify-payment). Client-side "paid"
+// marking was removed: only the server can grant paid status.
 function initPayment(){
   const wa=document.getElementById('f-wa').value.trim();
   if(!wa){toast('Enter WhatsApp number','error');return;}
-  // Save order to local storage (will be replaced by Supabase on Day 5)
-  saveOrder({name:S.name,template:S.template?.title,occasion:S.occasion,amount:S.template?.id===9?500:100,whatsapp:wa,status:'paid',photos:S.photos.length,date:new Date().toISOString()});
-  const pb=document.getElementById('pay-btn');
-  pb.textContent='Processing...';pb.disabled=true;
-  setTimeout(()=>{
-    pb.textContent='✓ Paid! Generating...';pb.style.background='linear-gradient(135deg,#10B981,#059669)';
-    toast('✓ Payment confirmed! Generating site...','success');
-    setTimeout(generateSite,1500);
-  },1200);
+  try{
+    sessionStorage.setItem('cc_checkout_order', JSON.stringify({
+      draft_id:'DRAFT-'+Date.now().toString(36),
+      name:S.name, template:S.template?.title, templateName:S.template?.title,
+      occasion:S.occasion, amount:S.template?.custom?500:100,
+      baseAmount:S.template?.custom?500:100, finalAmount:S.template?.custom?500:100,
+      photoCount:S.photos.length, photos:S.photos.length, whatsapp:wa, status:'pending'
+    }));
+  }catch(e){}
+  toast('Continue to secure checkout to pay','info');
+  setTimeout(()=>{ window.location.href='checkout.html'; }, 600);
 }
 
-function saveOrder(order){
-  const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
-  orders.unshift({...order,id:'ORD'+Date.now()});
-  localStorage.setItem('cc_orders',JSON.stringify(orders));
-}
-
-function generateSite(){
-  const overlay=document.createElement('div');
-  overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(5,7,12,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;backdrop-filter:blur(16px);';
-  overlay.innerHTML=`
-    <div style="font-size:3.5rem;margin-bottom:1.2rem">🎉</div>
-    <div style="font-family:'Instrument Serif',serif;font-size:1.8rem;color:#F1F5F9;margin-bottom:.5rem">Site Generated!</div>
-    <p style="color:rgba(241,245,249,.5);font-size:.88rem;margin-bottom:2rem;max-width:360px;line-height:1.7">Your celebration website is ready. Download link will be sent to your WhatsApp shortly.</p>
-    <div style="display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center">
-      <button onclick="showPage('landing');this.closest('div[style]').remove()" style="padding:.72rem 1.8rem;background:linear-gradient(135deg,#3B82F6,#8B5CF6);border:none;border-radius:100px;color:#fff;font-size:.84rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">← Back to Home</button>
-      <button onclick="this.closest('div[style]').remove()" style="padding:.72rem 1.8rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:100px;color:#F1F5F9;font-size:.84rem;cursor:pointer;font-family:'DM Sans',sans-serif">Continue Editing</button>
-    </div>`;
-  document.body.appendChild(overlay);
-}
+// NOTE: client-side order minting (saveOrder with ORD+Date.now) and the fake
+// "Site Generated" success overlay were removed. Paid orders are created by
+// /api/create-order and verified by /api/verify-payment; site generation
+// happens in generator.html behind the server order-status gate.
 
 // ════ ADMIN DASHBOARD (DAY 3) ════
 const SAMPLE_ORDERS=[
@@ -1231,15 +1234,17 @@ function renderOrdersTable(orders){
     const statusClass={paid:'status-paid',pending:'status-pending',delivered:'status-delivered'}[o.status]||'status-pending';
     const row=document.createElement('div');row.className='order-row';
     row.innerHTML=`
-      <div><div class="order-name">${o.name}</div><div class="order-occasion" style="font-size:.68rem;color:var(--muted2)">${o.id}</div></div>
-      <div class="order-tmpl">${o.template}</div>
-      <div class="order-occasion">${o.occasion}</div>
-      <div class="order-amount">₹${o.amount}</div>
-      <div><span class="order-status ${statusClass}">${o.status}</span></div>
+      <div><div class="order-name">${esc(o.name)}</div><div class="order-occasion" style="font-size:.68rem;color:var(--muted2)">${esc(o.id)}</div></div>
+      <div class="order-tmpl">${esc(o.template)}</div>
+      <div class="order-occasion">${esc(o.occasion)}</div>
+      <div class="order-amount">₹${esc(o.amount)}</div>
+      <div><span class="order-status ${statusClass}">${esc(o.status)}</span></div>
       <div class="order-action">
-        <button class="a-btn send" onclick="sendWA('${o.id}','${o.name}','${o.whatsapp}')">📤 Send</button>
-        <button class="a-btn view" onclick="viewOrder('${o.id}')">👁</button>
+        <button class="a-btn send" data-oid="${esc(o.id)}">📤 Send</button>
+        <button class="a-btn view" data-vid="${esc(o.id)}">👁</button>
       </div>`;
+    row.querySelector('[data-oid]').addEventListener('click',()=>sendWA(o.id,o.name,o.whatsapp));
+    row.querySelector('[data-vid]').addEventListener('click',()=>viewOrder(o.id));
     list.appendChild(row);
   });
 }
@@ -1253,14 +1258,15 @@ function renderWAList(orders){
     const item=document.createElement('div');item.className='wa-item';item.id='wa-'+o.id;
     item.innerHTML=`
       <div class="wa-item-left">
-        <div class="wa-avatar" style="background:${colors[i%colors.length]}">${o.name[0]}</div>
-        <div><div class="wa-name">${o.name}</div><div class="wa-number">${o.whatsapp||'No number'}</div></div>
+        <div class="wa-avatar" style="background:${colors[i%colors.length]}">${esc((o.name||'?')[0])}</div>
+        <div><div class="wa-name">${esc(o.name)}</div><div class="wa-number">${esc(o.whatsapp||'No number')}</div></div>
       </div>
       <div class="wa-status">
         <div class="ws-dot" style="background:${isSent?'#34D399':'#FCD34D'}"></div>
         <span class="ws-label" style="color:${isSent?'#34D399':'#FCD34D'};font-size:.68rem">${isSent?'Sent':'Pending'}</span>
       </div>
-      <button class="wa-action ${isSent?'sent-a':'pending-a'}" onclick="${isSent?'':'sendWA(\''+o.id+'\',\''+o.name+'\',\''+o.whatsapp+'\')'}">${isSent?'✓ Sent':'Send Link'}</button>`;
+      <button class="wa-action ${isSent?'sent-a':'pending-a'}">${isSent?'✓ Sent':'Send Link'}</button>`;
+    if(!isSent) item.querySelector('.wa-action').addEventListener('click',()=>sendWA(o.id,o.name,o.whatsapp));
     list.appendChild(item);
   });
 }

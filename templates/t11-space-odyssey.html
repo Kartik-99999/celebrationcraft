@@ -354,11 +354,12 @@ function decryptMessage(){
 // DYNAMIC GALLERY
 (function(){
   const grid=document.getElementById('gallery-grid');
+  const PHOTO_URLS=(function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e){}return [];})();
   const icons=['🌍','🌙','⭐','🚀','🪐','☄️','🌟','🛸','🌌','💫','🔭','🛰️','🌠','🪐','⭐','🌍','🚀','💥','🌙','☄️','🌟','🛸','🔭','💫','🪐','⭐','🌌','🛰️','🌠','🚀'];
   const labels=['Launch Day','Orbit 1','First Star','Mission Prep','Deep Space','Asteroid Belt','Supernova','Warp Drive','Galaxy Far','Shooting Star','Observatory','Satellite View','Meteor Shower','Saturn Rings','Constellation','Blue Planet','Liftoff!','Solar Flare','Moonwalk','Comet Trail','Nebula Cloud','UFO Sighting','Space Walk','Signal Found','Rings of Fire','White Dwarf','Dark Matter','Relay Station','Star Map','Hyperdrive'];
   for(let i=0;i<PHOTO_COUNT;i++){
     const t=document.createElement('div');t.className='g-tile';
-    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span>`;
+    if(PHOTO_URLS[i]){var pim=document.createElement('img');pim.src=PHOTO_URLS[i];pim.alt='Memory '+(i+1);pim.loading='lazy';t.appendChild(pim);}else{t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span>`;}
     t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.2)';curR.style.borderColor='rgba(0,245,255,.9)';});
     t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(0,245,255,.4)';});
     grid.appendChild(t);

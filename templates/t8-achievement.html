@@ -131,6 +131,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
 #gallery{background:var(--bg);}
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;}
 .g-tile{aspect-ratio:1;border-radius:var(--r);background:rgba(0,255,136,.02);border:1px solid rgba(0,255,136,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;position:relative;overflow:hidden;cursor:none;opacity:0;transform:scale(.88);transition:border-color .3s,box-shadow .3s;}
+.g-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;}
 .g-tile::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,255,136,.06),transparent 55%);opacity:0;transition:opacity .35s;}
 .g-tile:hover::before{opacity:1;}
 .g-tile:hover{border-color:rgba(0,255,136,.4);box-shadow:0 0 20px rgba(0,255,136,.12);z-index:2;}
@@ -411,9 +412,12 @@ function claimTrophy(){
     {icon:'📸',label:'Milestones'},{icon:'🔥',label:'On Fire'},{icon:'🌈',label:'Turning Point'},
     {icon:'🥇',label:'First Place'},{icon:'🎊',label:'Celebration'},{icon:'🏆',label:'CHAMPION'},
   ];
-  items.forEach((m,i)=>{
+  const PHOTO_URLS=(function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e){}return [];})();
+  if(PHOTO_URLS.length>items.length){for(var ck=items.length;ck<PHOTO_URLS.length;ck++)items.push(items[ck%items.length]);}
+  var GSHOW=PHOTO_URLS.length>0?PHOTO_URLS.length:items.length;
+  items.slice(0,GSHOW).forEach((m,i)=>{
     const t=document.createElement('div');t.className='g-tile';
-    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${m.icon}</span><span class="g-label">${m.label}</span>`;
+    if(PHOTO_URLS[i]){var pim=document.createElement('img');pim.src=PHOTO_URLS[i];pim.alt='Memory '+(i+1);pim.loading='lazy';t.appendChild(pim);}else{t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${m.icon}</span><span class="g-label">${m.label}</span>`;}
     t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.5) rotate(45deg)';curR.style.borderColor='rgba(0,255,136,.9)';});
     t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(0,255,136,.4)';});
     grid.appendChild(t);

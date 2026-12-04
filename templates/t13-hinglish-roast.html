@@ -418,11 +418,12 @@ function claimAward(){
 // DYNAMIC GALLERY
 (function(){
   const grid=document.getElementById('gallery-grid');
+  const PHOTO_URLS=(function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e){}return [];})();
   const icons=['📸','😂','🤣','😤','🎂','🥳','🎉','🔥','💜','🎭','📱','😍','🤦','🙈','✨','💫','🎊','🌟','😎','🤩','🥰','💯','🏆','👑'];
   const labels=['Proof #1','LOL Moment','Classic Move','Gussa Scene','Birthday Pic','Party Mode','Celebrations','Hot Take','Best Friend','Drama Queen/King','WhatsApp Era','Caught Smiling','Facepalm Award','Hide Face','Glowing Up','Main Character','Group Chaos','Star Power','Too Cool','Obsessed','Actually Cute','Full Marks','Winner','Royalty'];
   for(let i=0;i<PHOTO_COUNT;i++){
     const t=document.createElement('div');t.className='g-tile';
-    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span>`;
+    if(PHOTO_URLS[i]){var pim=document.createElement('img');pim.src=PHOTO_URLS[i];pim.alt='Memory '+(i+1);pim.loading='lazy';t.appendChild(pim);}else{t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span>`;}
     t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.2)';curR.style.borderColor='rgba(167,139,250,.9)';});
     t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(167,139,250,.4)';});
     grid.appendChild(t);
