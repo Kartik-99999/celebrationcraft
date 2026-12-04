@@ -6,9 +6,10 @@ WhatsApp delivery.
 
 **Status (branch `eng/celebrationcraft-2.0-p0-p1`):** security overhaul,
 server-authoritative payments, template engine, Postgres persistence,
-publishing, delivery queue, and live admin dashboard implemented and tested
-(171/171 tests passing). Live operation needs: Razorpay keys, Supabase
-project, WhatsApp provider (or mock mode), admin env vars. See
+publishing, delivery queue, live admin dashboard, coupon limits, storage
+revocation, and mocked browser tests implemented and tested (232/232 unit
++ 30/30 Playwright passing, CI green). Live operation needs: Razorpay keys,
+Supabase project, WhatsApp provider (or mock mode), admin env vars. See
 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## How it works

@@ -8,11 +8,21 @@ over docs; commit + push checkpoints; never fake results.
 ## Repo / branch / commit
 - Repo: https://github.com/Kartik-99999/celebrationcraft
 - Branch: `eng/celebrationcraft-2.0-p0-p1`
-- Latest verified commit: `d07ab01` (P7 docs; tree clean, 171/171 green)
+- Latest verified commit: see `git log --oneline -1` (completion pass;
+  232/232 unit + 30/30 Playwright green, CI both jobs green)
+- PR: https://github.com/Kartik-99999/celebrationcraft/pulls?q=head%3Aeng%2Fcelebrationcraft-2.0-p0-p1 (do not merge before owner review)
 - PR: open from branch → `main` at
   https://github.com/Kartik-99999/celebrationcraft/pull/new/eng/celebrationcraft-2.0-p0-p1
 
-## Completed (all tested, 171/171 `npm test` green)
+## Completed — completion pass (232/232 unit + 30/30 e2e, CI green)
+- **P1 CI:** tracked-files scanner + allowlist, literals removed, tests; run 47322660016 green (both jobs).
+- **P2 payments:** pg-authoritative store, ORDER_CONFLICT replay, prod 503 guard, fake-PostgREST concurrency/multi-instance/outage tests.
+- **P3 privacy:** revoke-before-flip unpublish, delete erases site+photos, expiry self-cleans, 1h photo URLs, origin isolation test.
+- **P4 hardening:** scrypt + legacy path, 4h versioned sessions, L1+L2 rate limits, atomic webhook claims, CSP/host audit.
+- **P5 business:** atomic coupon claims (expiry/limits), custom workflow doc, fabricated links + stale stats removed, 28×6 persona sweep.
+- **P6 browser:** 15 Playwright specs × desktop/mobile with route mocks + CI e2e job; fixed real 390px overflow.
+
+## Completed earlier (all tested, 171/171 `npm test` green)
 - **P0 security:** env admin auth + sessions, XSS escaping everywhere,
   sandboxed previews, CSP/HSTS/CORS-allowlist, rate limits, card inputs
   removed, CSV defence, generic errors, timing-safe HMAC, test/prod split.
@@ -64,9 +74,13 @@ service key + buckets, admin vars, WhatsApp provider or `WHATSAPP_MOCK=true`,
 `ENTITLEMENT_SECRET`, `CRON_SECRET`, `PUBLIC_BASE_URL`, `ALLOWED_ORIGINS`.
 
 ## Installed agents/skills
-None installed (no registry/subagent-pack support in this env). Used the
-built-in workflow runner (9 children: scout, 4 audits, synthesis, 3
-implementers) for P0/P1, then direct implementation for P2–P7.
+None installed: this environment exposes no agent-definition registry or
+skill installer (verified via tool inventory — no install/pack mechanism),
+so no GitHub agent packs were downloaded (also avoiding unreviewed
+third-party code per policy). Used the built-in workflow runner
+(9 children: scout, 4 audits, synthesis, 3 implementers) for P0/P1, then
+direct specialist workflows (security, DB, backend, QA, browser, DevOps,
+review checklists) for P2–P8. No agent usage is fabricated.
 
 ## Next steps (exact)
 1. `git pull`, `npm ci`, `npm test` on the branch.

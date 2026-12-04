@@ -27,4 +27,20 @@
 - Admin dashboard on live data with Demo/Live badge; paid-only revenue; no fake ratings.
 
 ### DevOps/docs
-- `npm test` (171 tests), GitHub Actions CI, `package-lock.json`, removed `crypto` stub dep, a11y baseline, full docs.
+- `npm test` (232 tests), GitHub Actions CI (unit + Playwright e2e jobs, both
+  green), `package-lock.json`, removed `crypto` stub dep, a11y baseline, full docs.
+
+## 2.0.0-rc.2 — completion pass (same branch)
+
+- CI repair: tracked-files secret scanner + documented allowlist, historical
+  credential literals removed, scanner regression tests.
+- Postgres-authoritative payments: ORDER_CONFLICT replay, prod 503 without a
+  durable store, migration-002 (response/history + webhook_events).
+- True revocation: bytes deleted on unpublish/delete/expire + photo erasure
+  (migration-003 adds `expired` status).
+- scrypt admin passwords, 4h sessions + version revocation, distributed L1+L2
+  rate limits, atomic webhook event claims.
+- Atomic coupon claims (migration-004), custom-design workflow doc, fabricated
+  share links removed, 28×6 persona template sweep, metrics-ban tests.
+- Playwright suite (15 specs × desktop/mobile, mocked providers) + e2e CI job;
+  fixed 390px customize overflow found by e2e.
