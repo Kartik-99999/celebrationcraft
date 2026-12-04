@@ -21,6 +21,8 @@ fi
 hits=0
 while IFS= read -r line; do
   f="${line%%:*}"
+  # The scanner never scans its own definition (circular by construction).
+  case "$f" in scripts/secret-scan.sh|scripts/secret-scan.allowlist) continue;; esac
   suppressed=0
   while IFS=$'\t' read -r glob fixed _reason || [ -n "$glob" ]; do
     case "$glob" in ''|'#'*) continue;; esac

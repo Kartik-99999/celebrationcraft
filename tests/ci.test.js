@@ -15,10 +15,10 @@ const SCAN = path.join(ROOT, 'scripts', 'secret-scan.sh');
 
 function runScan(args, cwd = ROOT) {
   try {
-    execFileSync('bash', [SCAN, ...args], { cwd, stdio: 'pipe' });
-    return 0;
+    const out = execFileSync('bash', [SCAN, ...args], { cwd, stdio: 'pipe' });
+    return { code: 0, output: String(out) };
   } catch (err) {
-    return err.status;
+    return { code: err.status, output: String((err.stdout || '') + (err.stderr || '')) };
   }
 }
 
@@ -36,15 +36,16 @@ describe('(C1) secret scanner', () => {
     const bad = path.join(dir, 'plant.js');
     // Shapes are built at runtime so this file itself stays scanner-clean.
     fs.writeFileSync(bad, 'const k = "' + 'rzp_test_' + 'QWERTYUIOP12";\n');
-    assert.equal(runScan([bad]), 1, 'planted Razorpay-shaped key not detected');
+    assert.equal(runScan([bad]).code, 1, 'planted Razorpay-shaped key not detected');
     fs.writeFileSync(bad, 'token = "' + 'AKIA' + 'IOSFODNN7EXAMPLE";\n');
-    assert.equal(runScan([bad]), 1, 'planted AWS-shaped key not detected');
+    assert.equal(runScan([bad]).code, 1, 'planted AWS-shaped key not detected');
     fs.writeFileSync(bad, 'nothing sensitive here\n');
-    assert.equal(runScan([bad]), 0, 'clean file flagged');
+    assert.equal(runScan([bad]).code, 0, 'clean file flagged');
   });
 
   it('current tracked tree passes the scanner', () => {
-    assert.equal(runScan([]), 0, 'tree has unsuppressed findings (see scanner output)');
+    const r = runScan([]);
+    assert.equal(r.code, 0, `tree has unsuppressed findings:\n${r.output}`);
   });
 
   it('no literal historical credentials survive anywhere tracked', () => {
