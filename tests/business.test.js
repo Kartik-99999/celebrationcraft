@@ -128,6 +128,12 @@ describe('(B1) atomic coupon claiming', () => {
 });
 
 describe('(B2) custom workflow + honest metrics', () => {
+  it('fresh-install schema ships claim_coupon (parity with migration-004)', () => {
+    const schema = fs.readFileSync(path.join(ROOT, 'supabase', 'schema.sql'), 'utf8');
+    assert.ok(schema.includes('create or replace function claim_coupon'), 'schema lacks claim_coupon');
+    assert.ok(schema.includes('used_count = used_count + 1'), 'claim not atomic in schema');
+  });
+
   it('custom-design manual workflow is documented', () => {
     const doc = fs.readFileSync(path.join(ROOT, 'docs', 'CUSTOM_DESIGNS.md'), 'utf8');
     assert.ok(doc.includes('48'), 'SLA stated');

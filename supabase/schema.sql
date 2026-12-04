@@ -201,6 +201,28 @@ drop trigger if exists trg_app_settings_touch on app_settings;
 create trigger trg_app_settings_touch before update on app_settings
   for each row execute function cc_touch_updated_at();
 
+-- ── Atomic coupon claiming (fresh installs; existing DBs use migration-004) ──
+create or replace function claim_coupon(p_code text)
+returns table (code text, kind text, value integer, max_discount_inr integer)
+language plpgsql security definer as $$
+declare
+  r record;
+begin
+  update coupons
+     set used_count = used_count + 1
+   where coupons.code = upper(trim(p_code))
+     and coupons.active = true
+     and (coupons.expires_at is null or coupons.expires_at > now())
+     and (coupons.usage_limit is null or coupons.used_count < coupons.usage_limit)
+  returning coupons.code, coupons.kind, coupons.value, coupons.max_discount_inr
+  into r;
+  if not found then
+    raise exception 'coupon unavailable' using errcode = 'P0001';
+  end if;
+  code := r.code; kind := r.kind; value := r.value; max_discount_inr := r.max_discount_inr;
+  return next;
+end $$;
+
 -- ── Row Level Security: deny-by-default (server uses service role) ─────
 alter table customers enable row level security;
 alter table admin_users enable row level security;
