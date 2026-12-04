@@ -186,9 +186,31 @@ function storagePublicUrl(bucket, objectPath) {
   return `${baseUrl()}/storage/v1/object/public/${esc(bucket)}/${objectPath.split('/').map(esc).join('/')}`;
 }
 
+// Signed URL for PRIVATE buckets (photos stay access-controlled).
+async function storageSign(bucket, objectPath, expiresInSec = 3600) {
+  const url = `${baseUrl()}/storage/v1/object/sign/${esc(bucket)}/${objectPath.split('/').map(esc).join('/')}`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ expiresIn: expiresInSec }),
+  });
+  if (!resp.ok) {
+    const err = new Error(`storage sign -> ${resp.status}`);
+    err.status = resp.status;
+    throw err;
+  }
+  const json = JSON.parse(await resp.text());
+  if (!json || typeof json.signedURL !== 'string') throw new Error('storage sign: bad response');
+  return `${baseUrl()}${json.signedURL}`;
+}
+
 module.exports = {
   dbEnabled, baseUrl,
   reqJson, insert, upsert, select, updateEq,
   mirrorOrder, audit,
-  storageUpload, storagePublicUrl,
+  storageUpload, storagePublicUrl, storageSign,
 };

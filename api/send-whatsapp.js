@@ -5,9 +5,10 @@
 'use strict';
 
 const lib = require('./_lib');
+const wa = require('./_wa');
 
 function digits(v) {
-  return String(v || '').replace(/\D/g, '');
+  return wa.digits(v);
 }
 
 module.exports = async function handler(req, res) {
@@ -46,72 +47,22 @@ module.exports = async function handler(req, res) {
     }
 
     // ── Server-side templated message (no caller-controlled free text) ──
-    const safeName = lib.escHtml(customer_name || 'there').slice(0, 120);
-    const safeTmpl = lib.escHtml(template_name || 'your celebration site').slice(0, 120);
-    const safeOrder = lib.escHtml(order_id).slice(0, 64);
     const safeUrl = site_url || `https://celebrationcraft.in/site/${encodeURIComponent(order_id)}`;
-    const message =
-      `Hello ${safeName}!\n\nYour CelebrationCraft website is ready!\n\n` +
-      `Order: ${safeOrder}\nTemplate: ${safeTmpl}\n\nView your site:\n${safeUrl}\n\n` +
-      `— CelebrationCraft Team\ncelebrationcraft.in`;
+    const message = wa.buildMessage({
+      customerName: customer_name, templateName: template_name,
+      orderId: order_id, siteUrl: safeUrl,
+    });
 
-    // ── OPTION A: Twilio WhatsApp API ──
-    if (process.env.TWILIO_ACCOUNT_SID) {
-      try {
-        const accountSid = process.env.TWILIO_ACCOUNT_SID;
-        const authToken = process.env.TWILIO_AUTH_TOKEN;
-        const fromNumber = process.env.TWILIO_WHATSAPP_FROM;
-        const response = await fetch(
-          `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64'),
-              'Content-Type': 'application/x-www-form-urlencoded',
-            },
-            body: new URLSearchParams({
-              From: fromNumber,
-              To: `whatsapp:+${toDigits}`,
-              Body: message,
-            }),
-          }
-        );
-        if (response.ok) return res.status(200).json({ sent: true, provider: 'twilio' });
-        console.error('[api] Twilio send failed:', response.status);
-      } catch (err) {
-        console.error('[api] Twilio error:', err && err.message);
-      }
+    // Single-provider attempt (shared sender): Twilio -> Meta -> mock ->
+    // manual fallback. No cross-provider fallthrough on failure, so a lost
+    // response can never double-send the customer two messages.
+    const result = await wa.sendViaProviders(toDigits, message);
+    if (result.ok) return res.status(200).json({ sent: true, provider: result.provider });
+    if (result.fallbackUrl) {
+      return res.status(200).json({ sent: false, fallback_url: result.fallbackUrl, message: 'No WA provider configured — use fallback URL' });
     }
-
-    // ── OPTION B: Meta Cloud API ──
-    if (process.env.META_WA_TOKEN) {
-      try {
-        const response = await fetch(
-          `https://graph.facebook.com/v19.0/${process.env.META_PHONE_NUMBER_ID}/messages`,
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${process.env.META_WA_TOKEN}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              messaging_product: 'whatsapp',
-              to: toDigits,
-              type: 'text',
-              text: { body: message },
-            }),
-          }
-        );
-        if (response.ok) return res.status(200).json({ sent: true, provider: 'meta' });
-        console.error('[api] Meta WA send failed:', response.status);
-      } catch (err) {
-        console.error('[api] Meta WA error:', err && err.message);
-      }
-    }
-
-    // ── FALLBACK: wa.me link (manual) ──
-    const waUrl = `https://wa.me/${toDigits}?text=${encodeURIComponent(message)}`;
-    return res.status(200).json({ sent: false, fallback_url: waUrl, message: 'No WA provider configured — use fallback URL' });
+    console.error('[api] WhatsApp send failed:', result.provider, result.error);
+    return res.status(502).json({ sent: false, error: 'Message could not be delivered. Please try again.' });
   } catch (err) {
     return lib.serverError(res, err, 'Message send failed. Please try again.');
   }

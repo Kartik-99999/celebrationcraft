@@ -222,11 +222,40 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
     </div>
   </div>
 
+  <!-- PUBLISH CARD -->
+  <div class="download-card" id="publish-card">
+    <div class="download-card-title">Publish online <span style="font-weight:400;color:var(--muted)">— get a shareable link</span></div>
+    <div id="publish-status" style="font-size:.78rem;color:var(--muted);line-height:1.6">Not published yet. Publishing uploads this exact design to your own public link.</div>
+    <div id="publish-url-row" style="display:none;margin-top:.6rem;gap:.5rem;align-items:center;flex-wrap:wrap">
+      <a id="publish-url" href="#" target="_blank" rel="noopener" style="color:var(--blue-b);font-size:.8rem;word-break:break-all"></a>
+      <button class="dl-btn" onclick="copyPublishUrl()">Copy</button>
+      <button class="dl-btn" onclick="document.getElementById('publish-url').click()">Open</button>
+    </div>
+    <div id="publish-qr-row" style="display:none;margin-top:.6rem;align-items:center;gap:.8rem">
+      <img id="publish-qr" alt="QR code for your celebration page" width="120" height="120" style="border-radius:8px;background:#fff" loading="lazy">
+      <div style="font-size:.72rem;color:var(--muted);line-height:1.6">Scan to open on another device.<br><span id="publish-exp"></span></div>
+    </div>
+    <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap">
+      <button class="dl-btn" id="publish-btn" onclick="publishSite()">Publish website</button>
+      <button class="dl-btn" id="unpublish-btn" onclick="unpublishSite()" style="display:none">Unpublish</button>
+      <button class="dl-btn" id="delete-site-btn" onclick="deleteSite()" style="display:none">Delete</button>
+    </div>
+  </div>
+
+  <!-- DELIVERY CARD -->
+  <div class="download-card" id="delivery-card">
+    <div class="download-card-title">WhatsApp delivery</div>
+    <div id="delivery-status" style="font-size:.78rem;color:var(--muted);line-height:1.6">Automatic delivery sends your link from our number. Manual sharing below always works.</div>
+    <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap">
+      <button class="dl-btn" id="deliver-btn" onclick="autoDeliver()">Send link automatically</button>
+    </div>
+  </div>
+
   <!-- SHARE ROW -->
   <div class="share-row">
     <button class="share-btn wa" onclick="sendWhatsApp()">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M11.939 0C5.34 0 0 5.34 0 11.939c0 2.09.546 4.048 1.497 5.752L0 24l6.486-1.704A11.9 11.9 0 0 0 11.94 23.88C18.538 23.88 24 18.538 24 11.939 24 5.34 18.538 0 11.939 0zm0 21.836a9.888 9.888 0 0 1-5.048-1.381l-.362-.215-3.753.985.997-3.648-.235-.374a9.887 9.887 0 0 1-1.516-5.264c0-5.465 4.448-9.913 9.917-9.913 5.469 0 9.917 4.448 9.917 9.913 0 5.465-4.448 9.897-9.917 9.897z"/></svg>
-      Send on WhatsApp
+      Manual WhatsApp share
     </button>
     <button class="share-btn copy" id="copy-link-btn" onclick="copyLink()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -636,6 +665,115 @@ function copyLink(){
     toast('Details copied!','success');
     setTimeout(()=>{if(btn)btn.innerHTML='Copy Details';},2000);
   });
+}
+
+// ════ PUBLISH + DELIVERY ════
+let PUBLISHED = null; // {site_id, url, expires_at} — set only by a real server publish
+function entitlement(){ try{return sessionStorage.getItem('cc_entitlement')||'';}catch(e){return '';} }
+function setPubStatus(msg){ const el=document.getElementById('publish-status'); if(el) el.textContent=msg; }
+
+async function uploadLocalPhotos(ent){
+  const urls = ORDER.photoUrls || ORDER.photos || [];
+  const ids = [];
+  for(const u of urls.slice(0,12)){
+    if(typeof u!=='string' || !u.startsWith('data:image/')) continue;
+    const m = u.match(/^data:(image\/jpeg|image\/png|image\/webp);base64,(.+)$/);
+    if(!m) continue;
+    try{
+      const r = await fetch('/api/upload-photo',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({entitlement:ent,filename:'photo',content_type:m[1],data_base64:m[2]})});
+      const j = await r.json().catch(()=>({}));
+      if(r.ok && j.photo_id) ids.push(j.photo_id);
+    }catch(e){/* keep local copy; publish continues without this photo */}
+  }
+  return ids;
+}
+
+async function publishSite(){
+  const btn=document.getElementById('publish-btn');
+  const ent=entitlement();
+  if(!ent){ toast('Payment session expired — please check out again','error'); return; }
+  btn.disabled=true; btn.textContent='Publishing…';
+  setPubStatus('Uploading photos, then publishing your site…');
+  try{
+    const photoIds = PUBLISHED ? undefined : await uploadLocalPhotos(ent);
+    const payload={entitlement:ent,
+      data:{name:ORDER.name,tagline:ORDER.tagline,message:ORDER.message,from:ORDER.from,
+        occasion:ORDER.occasion,color:ORDER.color,age:ORDER.age,photoCount:(ORDER.photoUrls||[]).length},
+      ...(photoIds&&photoIds.length?{photo_ids:photoIds}:{}),
+      ...(PUBLISHED?{site_id:PUBLISHED.site_id}:{})};
+    const r=await fetch('/api/publish-site',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){ setPubStatus(j.error||'Publishing failed. Your download still works.'); toast(j.error||'Publishing failed','error'); return; }
+    PUBLISHED={site_id:j.site_id,url:j.url,expires_at:j.expires_at};
+    const a=document.getElementById('publish-url'); a.href=j.url; a.textContent=j.url;
+    document.getElementById('publish-url-row').style.display='flex';
+    const qr=document.getElementById('publish-qr');
+    qr.src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(j.url);
+    document.getElementById('publish-qr-row').style.display='flex';
+    document.getElementById('publish-exp').textContent='Link valid until '+new Date(j.expires_at).toLocaleDateString('en-IN');
+    document.getElementById('unpublish-btn').style.display='';
+    document.getElementById('delete-site-btn').style.display='';
+    btn.textContent='Republish (update link)';
+    setPubStatus('Published! Anyone with the link can open your site.');
+    toast('Published! 🎉','success');
+  }catch(e){ setPubStatus('Network error. Your download still works.'); toast('Publishing failed','error'); }
+  finally{ btn.disabled=false; if(btn.textContent==='Publishing…')btn.textContent='Publish website'; }
+}
+function copyPublishUrl(){
+  if(!PUBLISHED) return;
+  navigator.clipboard.writeText(PUBLISHED.url).then(()=>toast('Link copied!','success'));
+}
+async function unpublishSite(){
+  if(!PUBLISHED||!confirm('Unpublish this site? The link will stop working.'))return;
+  const r=await fetch('/api/unpublish-site',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({entitlement:entitlement(),site_id:PUBLISHED.site_id})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){ setPubStatus('Unpublished. Republish anytime to restore the link.'); toast('Unpublished','success'); }
+  else toast(j.error||'Failed','error');
+}
+async function deleteSite(){
+  if(!PUBLISHED||!confirm('Permanently delete this site? This cannot be undone.'))return;
+  const r=await fetch('/api/delete-site',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({entitlement:entitlement(),site_id:PUBLISHED.site_id})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){ PUBLISHED=null; document.getElementById('publish-url-row').style.display='none';
+    document.getElementById('publish-qr-row').style.display='none';
+    document.getElementById('unpublish-btn').style.display='none';
+    document.getElementById('delete-site-btn').style.display='none';
+    document.getElementById('publish-btn').textContent='Publish website';
+    setPubStatus('Deleted.'); toast('Site deleted','success'); }
+  else toast(j.error||'Failed','error');
+}
+async function autoDeliver(){
+  const btn=document.getElementById('deliver-btn');
+  const num=(ORDER.whatsapp||'').replace(/\D/g,'');
+  if(!num){ toast('Add a WhatsApp number in customize step','error'); return; }
+  if(!PUBLISHED){ toast('Publish your site first to get a link','info'); return; }
+  if(!confirm(`Send your site link to +${num} on WhatsApp?`)) return;
+  btn.disabled=true;
+  const setD=m=>{document.getElementById('delivery-status').textContent=m;};
+  setD('Queueing…');
+  try{
+    const q=await fetch('/api/delivery-queue',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({entitlement:entitlement(),recipient:num,site_id:PUBLISHED.site_id,consent:true})});
+    const qj=await q.json().catch(()=>({}));
+    if(!q.ok){ setD(qj.error||'Queueing failed. Use manual share below.'); return; }
+    setD('Queued. Checking delivery status…');
+    for(let i=0;i<6;i++){
+      await new Promise(r=>setTimeout(r,5000));
+      const s=await fetch('/api/delivery-status',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({entitlement:entitlement()})});
+      const sj=await s.json().catch(()=>({}));
+      const d=(sj.deliveries||[])[0];
+      if(!d){ setD('Queued — the worker picks it up shortly.'); break; }
+      if(d.test_mode){ setD('Sent in TEST mode (no provider configured) — use manual share for a real send.'); break; }
+      if(d.status==='sent'||d.status==='delivered'){ setD('Delivered via WhatsApp ✓'); break; }
+      if(d.status==='failed'){ setD('Automatic send failed — please use manual share below.'); break; }
+      if(d.status==='skipped_opt_out'){ setD('Number opted out of WhatsApp messages.'); break; }
+    }
+  }catch(e){ setD('Network error — use manual share below.'); }
+  finally{ btn.disabled=false; }
 }
 
 // ════ CONFETTI ════

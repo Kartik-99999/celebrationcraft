@@ -307,7 +307,7 @@ module.exports = {
   setCors, allowedOrigin, fail, serverError,
   rateLimit, enforceRateLimit, clientIp,
   adminConfigured, verifyAdminCredentials, mintAdminToken, verifyAdminToken,
-  requireAdmin, timingSafeEq, sha256Hex, ADMIN_SESSION_TTL_MS,
+  requireAdmin, bearerToken, timingSafeEq, sha256Hex, ADMIN_SESSION_TTL_MS,
   claimPaymentId,
   keyMode, activeKeyMode, assertKeyEnv,
   verifyWebhookSignature,
