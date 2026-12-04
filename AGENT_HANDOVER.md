@@ -8,8 +8,7 @@ over docs; commit + push checkpoints; never fake results.
 ## Repo / branch / commit
 - Repo: https://github.com/Kartik-99999/celebrationcraft
 - Branch: `eng/celebrationcraft-2.0-p0-p1`
-- Latest verified commit: `bdbd281` (P5/P6; this handover committed on top —
-  run `git log --oneline -3` for the newest hash)
+- Latest verified commit: `d07ab01` (P7 docs; tree clean, 171/171 green)
 - PR: open from branch → `main` at
   https://github.com/Kartik-99999/celebrationcraft/pull/new/eng/celebrationcraft-2.0-p0-p1
 
