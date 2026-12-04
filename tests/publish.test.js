@@ -60,6 +60,7 @@ beforeEach(() => {
   realFetch = global.fetch;
   calls = [];
   process.env.ORDERS_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-p3-')), 'o.json');
+  process.env.ORDERS_BACKEND = 'file'; // pg path is covered in persistence.test.js
   store._resetCache();
 });
 afterEach(() => {

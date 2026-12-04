@@ -15,8 +15,42 @@
 const fs = require('fs');
 const path = require('path');
 const db = require('./_db');
+const lib = require('./_lib');
 
+// Backend precedence: Postgres (transactional) > Upstash Redis (shared) >
+// local file (single-instance dev/test only).
+function usePg() {
+  const o = backendOverride();
+  if (o) return o === 'pg';
+  return db.dbEnabled();
+}
+function isProd() {
+  return process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+}
+function storeMode() {
+  if (usePg()) return 'pg';
+  if (useUpstash()) return 'upstash';
+  return 'file';
+}
+// Every payment-gating endpoint must call this first: production without a
+// durable shared store fails LOUDLY instead of silently forking paid state
+// across serverless instances.
+function requireDurableStore(res) {
+  if (isProd() && storeMode() === 'file') {
+    console.error('[orders] FATAL: production payment endpoint hit with file-backed store; refusing');
+    lib.fail(res, 503, 'Payments are temporarily unavailable. Please try again shortly.');
+    return false;
+  }
+  return true;
+}
+
+function backendOverride() {
+  const v = String(process.env.ORDERS_BACKEND || '').toLowerCase();
+  return v === 'pg' || v === 'upstash' || v === 'file' ? v : '';
+}
 function useUpstash() {
+  const o = backendOverride();
+  if (o) return o === 'upstash';
   return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 }
 
@@ -81,6 +115,7 @@ const K = {
 async function create(record) {
   if (!record || !record.id) throw new Error('order id required');
   const rec = { ...record, history: [{ t: new Date().toISOString(), ev: 'created', status: record.status || 'created' }] };
+  if (usePg()) return db.pgCreate(rec); // authoritative; may throw ORDER_CONFLICT
   if (useUpstash()) {
     await uz(['SET', K.order(rec.id), encodeURIComponent(JSON.stringify(rec))]);
     if (rec.rzp_order_id) await uz(['SET', K.rzp(rec.rzp_order_id), encodeURIComponent(rec.id)]);
@@ -101,6 +136,7 @@ async function create(record) {
 
 async function findById(id) {
   if (!id) return null;
+  if (usePg()) return db.pgFindById(id);
   if (useUpstash()) {
     try {
       const r = await uz(['GET', K.order(id)]);
@@ -123,11 +159,21 @@ async function _findViaIndex(map, key, upstashKeyFn) {
   return id ? loadDb().orders[id] || null : null;
 }
 
-const findByRzpOrderId = (rzpId) => _findViaIndex('rzp', rzpId, K.rzp);
-const findByPaymentId = (payId) => _findViaIndex('pay', payId, K.pay);
-const findByIdempotencyKey = (k) => _findViaIndex('idem', k, K.idem);
+async function findByRzpOrderId(rzpId) {
+  if (usePg()) return db.pgFindByRzpOrderId(rzpId);
+  return _findViaIndex('rzp', rzpId, K.rzp);
+}
+async function findByPaymentId(payId) {
+  if (usePg()) return db.pgFindByPaymentId(payId);
+  return _findViaIndex('pay', payId, K.pay);
+}
+async function findByIdempotencyKey(k) {
+  if (usePg()) return db.pgFindByIdempotencyKey(k);
+  return _findViaIndex('idem', k, K.idem);
+}
 
 async function update(id, patch, historyEv) {
+  if (usePg()) return db.pgUpdate(id, patch, historyEv);
   const rec = await findById(id);
   if (!rec) return null;
   const from = rec.status;
@@ -154,6 +200,7 @@ async function update(id, patch, historyEv) {
 // UNIQUE(payment_id): false when already claimed by a DIFFERENT order.
 async function claimPaymentId(paymentId, orderId) {
   if (!paymentId || !orderId) return false;
+  if (usePg()) return db.pgClaimPaymentId(paymentId, orderId);
   const existing = await findByPaymentId(paymentId);
   if (existing && existing.id !== orderId) return false;
   if (useUpstash()) {
@@ -162,9 +209,9 @@ async function claimPaymentId(paymentId, orderId) {
     const owner = r && r.result ? decodeURIComponent(r.result) : null;
     return owner === orderId;
   }
-  const db = loadDb();
-  if (db.pay[paymentId] && db.pay[paymentId] !== orderId) return false;
-  db.pay[paymentId] = orderId;
+  const dbFile = loadDb();
+  if (dbFile.pay[paymentId] && dbFile.pay[paymentId] !== orderId) return false;
+  dbFile.pay[paymentId] = orderId;
   saveDb();
   return true;
 }
@@ -172,6 +219,7 @@ async function claimPaymentId(paymentId, orderId) {
 // Webhook event idempotency: true when this event was already processed.
 async function isEventSeen(eventId) {
   if (!eventId) return false;
+  if (usePg()) return db.pgEventSeen(eventId);
   if (useUpstash()) {
     try {
       const r = await uz(['GET', K.evt(eventId)]);
@@ -183,6 +231,7 @@ async function isEventSeen(eventId) {
 
 async function markEventSeen(eventId) {
   if (!eventId) return;
+  if (usePg()) return db.pgMarkEventSeen(eventId);
   if (useUpstash()) {
     try { await uz(['SET', K.evt(eventId), '1']); } catch (_) { /* best-effort */ }
     return;
@@ -194,5 +243,5 @@ async function markEventSeen(eventId) {
 module.exports = {
   create, findById, findByRzpOrderId, findByPaymentId, findByIdempotencyKey,
   update, claimPaymentId, isEventSeen, markEventSeen,
-  useUpstash, storeFile, _resetCache,
+  useUpstash, usePg, isProd, storeMode, requireDurableStore, storeFile, _resetCache,
 };

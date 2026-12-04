@@ -21,6 +21,12 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ verified: false, error: env.error });
   }
 
+  // Production must never mint free rights on a forked file-backed store.
+  if (store.isProd() && store.storeMode() === 'file') {
+    console.error('[claim-free-order] FATAL: production claim with file-backed store; refusing');
+    return res.status(503).json({ verified: false, error: 'Orders are temporarily unavailable. Please try again shortly.' });
+  }
+
   try {
     const body = req.body || {};
     const { claim_token } = body;

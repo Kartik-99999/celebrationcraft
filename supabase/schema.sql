@@ -64,8 +64,17 @@ create table if not exists orders (
   customer_name text,
   occasion text,
   photo_count integer not null default 0 check (photo_count >= 0),
+  -- Payment-gate fields (authoritative store; see migration-002.sql).
+  response jsonb,
+  history jsonb not null default '[]'::jsonb,
+  method text,
+  mode text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+);
+create table if not exists webhook_events (
+  event_id text primary key,
+  received_at timestamptz not null default now()
 );
 create index if not exists idx_orders_status on orders (status);
 create index if not exists idx_orders_template on orders (template_file);
@@ -202,6 +211,7 @@ alter table sites enable row level security;
 alter table deliveries enable row level security;
 alter table audit_logs enable row level security;
 alter table app_settings enable row level security;
+alter table webhook_events enable row level security;
 -- No public policies: anon/authenticated keys can read nothing.
 -- All queries run server-side with SUPABASE_SERVICE_KEY (api/_db.js).
 

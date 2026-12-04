@@ -46,6 +46,7 @@ beforeEach(() => {
   calls = [];
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cc-db-')), 'orders.json');
   process.env.ORDERS_FILE = tmp;
+  process.env.ORDERS_BACKEND = 'file'; // this file tests the file+mirror path; pg is covered in persistence.test.js
   store._resetCache();
 });
 afterEach(() => {

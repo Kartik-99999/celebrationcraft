@@ -49,6 +49,12 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ verified: false, error: env.error });
   }
 
+  // Production must never verify against a forked file-backed store.
+  if (store.isProd() && store.storeMode() === 'file') {
+    console.error('[verify-payment] FATAL: production verify with file-backed store; refusing');
+    return res.status(503).json({ verified: false, error: 'Payments are temporarily unavailable. Please try again shortly.' });
+  }
+
   try {
     const body = req.body || {};
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;

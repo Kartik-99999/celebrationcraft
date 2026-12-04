@@ -35,6 +35,7 @@ async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return lib.fail(res, 405, 'Method not allowed.');
   if (!lib.enforceRateLimit(req, res, 'razorpay-webhook', 300, 60 * 1000)) return;
+  if (!store.requireDurableStore(res)) return;
 
   let raw;
   try {

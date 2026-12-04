@@ -144,6 +144,187 @@ async function mirrorOrder(rec) {
   }
 }
 
+// ── Postgres-authoritative payment store ─────────────────────────────
+// Same record shape as api/_orders.js file backend, but every uniqueness
+// guarantee (order id, idempotency key, payment id, webhook event) is
+// enforced by a Postgres constraint — atomic across serverless instances.
+function rowToRecord(row, paymentId) {
+  if (!row) return null;
+  const finalRs = Number(row.final_amount_inr) || 0;
+  return {
+    id: row.id,
+    rzp_order_id: row.rzp_order_id || '',
+    payment_id: paymentId !== undefined ? paymentId : '',
+    status: row.status || 'created',
+    method: row.method || '',
+    amount_rs: finalRs,
+    amount_paise: finalRs * 100,
+    base_amount: Number(row.base_amount_inr) || 0,
+    discount: Number(row.discount_inr) || 0,
+    currency: 'INR',
+    template: row.template_file || '',
+    coupon: row.coupon_code || '',
+    customer_name: row.customer_name || '',
+    occasion: row.occasion || '',
+    mode: row.mode || '',
+    photo_count: Number(row.photo_count) || 0,
+    idempotency_key: row.idempotency_key || '',
+    response: row.response || null,
+    history: Array.isArray(row.history) ? row.history : [],
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+async function pgFindById(id) {
+  if (!id) return null;
+  const { rows } = await select('orders', {
+    filters: [`id=eq.${esc(id)}`], limit: 1,
+  });
+  if (!rows[0]) return null;
+  const pay = await select('payments', {
+    filters: [`order_id=eq.${esc(id)}`], selectCols: 'rzp_payment_id', order: 'created_at.desc', limit: 1,
+  });
+  return rowToRecord(rows[0], pay.rows[0] ? pay.rows[0].rzp_payment_id : '');
+}
+
+async function pgFindByRzpOrderId(rzpId) {
+  if (!rzpId) return null;
+  const { rows } = await select('orders', {
+    filters: [`rzp_order_id=eq.${esc(rzpId)}`], limit: 1,
+  });
+  return rows[0] ? pgFindById(rows[0].id) : null;
+}
+
+async function pgFindByPaymentId(payId) {
+  if (!payId) return null;
+  const { rows } = await select('payments', {
+    filters: [`rzp_payment_id=eq.${esc(payId)}`], selectCols: 'order_id,rzp_payment_id', limit: 1,
+  });
+  if (!rows[0]) return null;
+  const rec = await pgFindById(rows[0].order_id);
+  if (rec) rec.payment_id = rows[0].rzp_payment_id;
+  return rec;
+}
+
+async function pgFindByIdempotencyKey(k) {
+  if (!k) return null;
+  const { rows } = await select('orders', {
+    filters: [`idempotency_key=eq.${esc(k)}`], limit: 1,
+  });
+  return rows[0] ? pgFindById(rows[0].id) : null;
+}
+
+function conflictError(existing) {
+  const err = new Error('order conflict');
+  err.code = 'ORDER_CONFLICT';
+  err.conflictRecord = existing || null;
+  return err;
+}
+
+async function pgCreate(rec) {
+  if (!rec || !rec.id) throw new Error('order id required');
+  const row = {
+    ...orderRowFrom(rec),
+    response: rec.response || null,
+    history: [{ t: new Date().toISOString(), ev: 'created', status: rec.status || 'created' }],
+    method: rec.method || null,
+    mode: rec.mode || null,
+  };
+  try {
+    await insert('orders', row);
+  } catch (err) {
+    if (err && err.status === 409) {
+      // Lost a concurrent-insert race: return the winner for idempotent replay.
+      const existing = rec.idempotency_key
+        ? await pgFindByIdempotencyKey(rec.idempotency_key)
+        : await pgFindById(rec.id);
+      throw conflictError(existing);
+    }
+    throw err;
+  }
+  if (rec.payment_id) {
+    await upsert('payments', {
+      order_id: rec.id,
+      rzp_payment_id: rec.payment_id,
+      rzp_order_id: rec.rzp_order_id || null,
+      amount_inr: Number(rec.amount_rs) || 0,
+      currency: 'INR',
+      status: 'created',
+      method: rec.method || null,
+    }, 'rzp_payment_id');
+  }
+  return pgFindById(rec.id);
+}
+
+const PG_PATCH_MAP = {
+  status: 'status', rzp_order_id: 'rzp_order_id', response: 'response',
+  method: 'method', mode: 'mode', photo_count: 'photo_count',
+  customer_name: 'customer_name', occasion: 'occasion',
+};
+
+async function pgUpdate(id, patch, historyEv) {
+  const current = await pgFindById(id);
+  if (!current) return null;
+  const rowPatch = {};
+  for (const [k, col] of Object.entries(PG_PATCH_MAP)) {
+    if (patch[k] !== undefined) rowPatch[col] = patch[k];
+  }
+  if (patch.amount_rs !== undefined) rowPatch.final_amount_inr = Number(patch.amount_rs) || 0;
+  const history = [...(current.history || []), {
+    t: new Date().toISOString(), ev: historyEv || 'update',
+    from: current.status, to: patch.status || current.status,
+  }];
+  rowPatch.history = history;
+  await updateEq('orders', rowPatch, 'id', id);
+  if (patch.payment_id) {
+    await upsert('payments', {
+      order_id: id,
+      rzp_payment_id: patch.payment_id,
+      rzp_order_id: current.rzp_order_id || null,
+      amount_inr: Number(patch.amount_rs !== undefined ? patch.amount_rs : current.amount_rs) || 0,
+      currency: 'INR',
+      status: patch.status === 'paid' ? 'captured' : patch.status === 'refunded' ? 'refunded' : 'created',
+      method: patch.method || current.method || null,
+    }, 'rzp_payment_id');
+  }
+  return pgFindById(id);
+}
+
+// Atomic claim: the UNIQUE constraint decides the winner across instances.
+async function pgClaimPaymentId(paymentId, orderId) {
+  if (!paymentId || !orderId) return false;
+  try {
+    await insert('payments', {
+      order_id: orderId, rzp_payment_id: paymentId, currency: 'INR', status: 'created',
+    });
+    return true;
+  } catch (err) {
+    if (err && err.status === 409) {
+      const owner = await pgFindByPaymentId(paymentId);
+      return Boolean(owner && owner.id === orderId);
+    }
+    throw err;
+  }
+}
+
+async function pgEventSeen(eventId) {
+  if (!eventId) return false;
+  const { rows } = await select('webhook_events', {
+    filters: [`event_id=eq.${esc(eventId)}`], selectCols: 'event_id', limit: 1,
+  });
+  return rows.length > 0;
+}
+
+async function pgMarkEventSeen(eventId) {
+  if (!eventId) return;
+  try {
+    await insert('webhook_events', { event_id: eventId });
+  } catch (err) {
+    if (!err || err.status !== 409) throw err; // 409 = already seen, fine
+  }
+}
+
 // ── Audit log ────────────────────────────────────────────────────────
 async function audit(actor, action, entity, entityId, meta, ip) {
   if (!dbEnabled()) return;
@@ -213,4 +394,6 @@ module.exports = {
   reqJson, insert, upsert, select, updateEq,
   mirrorOrder, audit,
   storageUpload, storagePublicUrl, storageSign,
+  pgFindById, pgFindByRzpOrderId, pgFindByPaymentId, pgFindByIdempotencyKey,
+  pgCreate, pgUpdate, pgClaimPaymentId, pgEventSeen, pgMarkEventSeen,
 };

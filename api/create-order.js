@@ -25,6 +25,9 @@ module.exports = async function handler(req, res) {
   const env = lib.assertKeyEnv();
   if (!env.ok) return lib.fail(res, 503, env.error);
 
+  // Production must never fork paid state across file-backed instances.
+  if (!store.requireDurableStore(res)) return;
+
   try {
     const body = req.body || {};
     const { templateFile, template, name, occasion, coupon, amount_expected } = body;
@@ -90,24 +93,32 @@ module.exports = async function handler(req, res) {
         coupon: d.code || null,
         mode: env.mode,
       };
-      await store.create({
-        id: localId,
-        rzp_order_id: '',
-        payment_id: '',
-        status: 'created',
-        method: 'free_coupon',
-        amount_rs: 0,
-        amount_paise: 0,
-        currency: 'INR',
-        template: tmplFile,
-        coupon: d.code || '',
-        customer_name: safeName,
-        occasion: safeOccasion,
-        mode: env.mode,
-        idempotency_key: idemKey || '',
-        response,
-        created_at: new Date().toISOString(),
-      });
+      try {
+        await store.create({
+          id: localId,
+          rzp_order_id: '',
+          payment_id: '',
+          status: 'created',
+          method: 'free_coupon',
+          amount_rs: 0,
+          amount_paise: 0,
+          currency: 'INR',
+          template: tmplFile,
+          coupon: d.code || '',
+          customer_name: safeName,
+          occasion: safeOccasion,
+          mode: env.mode,
+          idempotency_key: idemKey || '',
+          response,
+          created_at: new Date().toISOString(),
+        });
+      } catch (err) {
+        // Lost a concurrent-insert race: replay the winner's stored response.
+        if (err && err.code === 'ORDER_CONFLICT' && err.conflictRecord && err.conflictRecord.response) {
+          return res.status(200).json({ ...err.conflictRecord.response, deduplicated: true });
+        }
+        throw err;
+      }
       return res.status(200).json(response);
     }
 
@@ -148,24 +159,33 @@ module.exports = async function handler(req, res) {
       key: process.env.RAZORPAY_KEY_ID, // public key only — safe for frontend
     };
     // Persist BEFORE responding so verify/webhook can reconcile amounts.
-    await store.create({
-      id: localId,
-      rzp_order_id: order.id,
-      payment_id: '',
-      status: 'created',
-      method: 'razorpay',
-      amount_rs: finalAmount,
-      amount_paise: order.amount,
-      currency: order.currency || 'INR',
-      template: tmplFile,
-      coupon: d.code || '',
-      customer_name: safeName,
-      occasion: safeOccasion,
-      mode: env.mode,
-      idempotency_key: idemKey || '',
-      response,
-      created_at: new Date().toISOString(),
-    });
+    try {
+      await store.create({
+        id: localId,
+        rzp_order_id: order.id,
+        payment_id: '',
+        status: 'created',
+        method: 'razorpay',
+        amount_rs: finalAmount,
+        amount_paise: order.amount,
+        currency: order.currency || 'INR',
+        template: tmplFile,
+        coupon: d.code || '',
+        customer_name: safeName,
+        occasion: safeOccasion,
+        mode: env.mode,
+        idempotency_key: idemKey || '',
+        response,
+        created_at: new Date().toISOString(),
+      });
+    } catch (err) {
+      // Lost a concurrent-insert race: replay the winner's stored response.
+      // (The extra Razorpay order is harmless: only the stored order_id can verify.)
+      if (err && err.code === 'ORDER_CONFLICT' && err.conflictRecord && err.conflictRecord.response) {
+        return res.status(200).json({ ...err.conflictRecord.response, deduplicated: true });
+      }
+      throw err;
+    }
 
     return res.status(200).json(response);
   } catch (err) {

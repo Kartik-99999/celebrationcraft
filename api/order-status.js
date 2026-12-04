@@ -13,6 +13,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return lib.fail(res, 405, 'Method not allowed.');
   if (!lib.enforceRateLimit(req, res, 'order-status', 60, 60 * 1000)) return;
+  if (!store.requireDurableStore(res)) return;
 
   try {
     const body = req.body || {};
