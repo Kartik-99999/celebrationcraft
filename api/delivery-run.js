@@ -40,6 +40,7 @@ module.exports = async function handler(req, res) {
   lib.setCors(res, req);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST' && req.method !== 'GET') return lib.fail(res, 405, 'Method not allowed.');
+  if (!(await lib.enforceRateLimit(req, res, 'delivery-run', 60, 60 * 1000))) return;
   if (!authorized(req)) return lib.fail(res, 401, 'Unauthorized.');
   if (!db.dbEnabled()) return lib.fail(res, 501, 'Delivery store is not configured.');
 

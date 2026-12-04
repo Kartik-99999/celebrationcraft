@@ -1,6 +1,7 @@
 {
   "version": 2,
   "name": "celebrationcraft",
+  "installCommand": "npm ci --omit=dev",
   "builds": [
     {
       "src": "api/**/*.js",

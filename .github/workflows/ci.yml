@@ -23,6 +23,13 @@ jobs:
           done
       - name: Validate vercel.json
         run: node -e "JSON.parse(require('fs').readFileSync('vercel.json','utf8')); console.log('vercel.json OK')"
+      - name: Check deployment routes
+        run: node scripts/check-routes.js
+      - name: Dependency vulnerability scan
+        run: |
+          npm audit --omit=dev --audit-level=high
+          echo "--- full tree (informational) ---"
+          npm audit || true
       - name: Secret scan (tracked files + documented allowlist)
         run: bash scripts/secret-scan.sh
       - name: No hardcoded admin credentials

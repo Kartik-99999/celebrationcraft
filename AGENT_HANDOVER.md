@@ -8,11 +8,10 @@ over docs; commit + push checkpoints; never fake results.
 ## Repo / branch / commit
 - Repo: https://github.com/Kartik-99999/celebrationcraft
 - Branch: `eng/celebrationcraft-2.0-p0-p1`
-- Latest verified commit: see `git log --oneline -1` (completion pass;
-  232/232 unit + 30/30 Playwright green, CI both jobs green)
-- PR: https://github.com/Kartik-99999/celebrationcraft/pulls?q=head%3Aeng%2Fcelebrationcraft-2.0-p0-p1 (do not merge before owner review)
-- PR: open from branch → `main` at
-  https://github.com/Kartik-99999/celebrationcraft/pull/new/eng/celebrationcraft-2.0-p0-p1
+- Latest verified commit: see `git log --oneline -1` (release gate;
+  234/234 unit + 30/30 Playwright green, CI test+e2e green, audit clean)
+- PR: https://github.com/Kartik-99999/celebrationcraft/pull/1 (OPEN,
+  mergeable, all checks green; do not merge before owner review)
 
 ## Completed — completion pass (232/232 unit + 30/30 e2e, CI green)
 - **P1 CI:** tracked-files scanner + allowlist, literals removed, tests; run 47322660016 green (both jobs).
@@ -45,28 +44,32 @@ over docs; commit + push checkpoints; never fake results.
   lockfile; `crypto` stub dep removed. Measured: 28 renders ≈ 17 ms.
 - **P7:** README/ARCHITECTURE/SECURITY/CHANGELOG/CONTRIBUTING/DEPLOYMENT/ENV.
 
-## Partially done / remaining
+## Partially done / remaining (all owner-gated)
 - **Live-credentials run:** nothing has run against real Razorpay/Supabase/
   WhatsApp (no keys in this environment). First deploy must do the §5
   verify checklist in `docs/DEPLOYMENT.md`.
 - **Custom-domain per site:** deferred (sites on storage origin via `/site/<id>`).
-- **Playwright/browser tests:** API + render coverage only; add journey test
-  when staging exists.
-- **Coupon usage limits/expiry:** schema has columns; enforcement not wired.
 - **t1-luxury body copy:** still age-21 prose (decorative; hero/count parameterized).
-- **Ratings:** no rating system; dashboard shows "—".
+- **Ratings:** no rating system exists anywhere; dashboard shows "—".
 - **Licence:** none assigned — recommend proprietary or MIT to owner (their call).
+- **Vercel preview quota:** free-tier daily deploy limit hit during this work;
+  previews resume after reset/upgrade (not a code issue).
 
 ## Architecture decisions
 - Incremental over Next.js rewrite (see ARCHITECTURE.md).
-- Zero-dep server (only `razorpay` SDK); Supabase via REST; file/Upstash
-  payment gate with Postgres dual-write.
-- Deny-by-default RLS; service key server-only; honest 501s everywhere.
+- Zero-dep server (only `razorpay` SDK); Supabase via REST; payment gate is
+  Postgres-authoritative with Upstash/file fallback (dev only); prod refuses
+  file-backed payments. Vercel CLI is an external deploy tool (npx pinned),
+  not a repo dependency — `npm audit` is fully clean.
+- Deny-by-default RLS; service key server-only; honest 501s/503s everywhere;
+  revoke-bytes-before-status-flip; constraints decide all races.
 
 ## Tests run
-- `npm test`: 171/171 pass (security 24+, payments 21+, templates 99,
-  database 11, publish 11, admin 5). `node --check` clean on all API/test/
-  engine files. Secret scan clean (placeholders only).
+- `npm test`: 234/234 pass (security, payments, templates, database,
+  publish, admin, persistence, privacy, hardening, business, CI, diverse
+  personas). `npm run test:e2e`: 30/30 Playwright (mocked providers).
+- `node --check` clean on all files; secret scan clean; route check clean;
+  real `@vercel/node` bundles 20/20 API entrypoints; `npm audit` 0 vulns.
 
 ## Config still needed (owner)
 Razorpay keys + webhook secret (+ rotate exposed test key), Supabase URL +
@@ -82,16 +85,15 @@ third-party code per policy). Used the built-in workflow runner
 direct specialist workflows (security, DB, backend, QA, browser, DevOps,
 review checklists) for P2–P8. No agent usage is fabricated.
 
-## Next steps (exact)
-1. `git pull`, `npm ci`, `npm test` on the branch.
+## Next steps (exact, all owner-gated)
+1. `git pull`, `npm ci`, `npm test`, `npm run test:e2e` on the branch.
 2. Provision staging: Supabase + Vercel + test Razorpay keys + `WHATSAPP_MOCK=true`.
-3. Run DEPLOYMENT.md §5 end-to-end; fix fallout; add Playwright journey test.
-4. Enforce coupon limits/expiry; add ratings or remove the card.
-5. Merge PR → `main`; tag `v2.0.0`; rotate test Razorpay key.
+3. Run DEPLOYMENT.md §5 end-to-end; fix any live-only fallout.
+4. Rotate the exposed test Razorpay key; review + merge PR #1; tag `v2.0.0`.
 
 ## Continuation prompt
 "Continue CelebrationCraft 2.0 on branch `eng/celebrationcraft-2.0-p0-p1`
-(see AGENT_HANDOVER.md). Goal: staging deployment + live-credentials
-verification per docs/DEPLOYMENT.md §5, then Playwright journey tests,
-coupon-limit enforcement, and merge to main. Keep 171+ tests green, never
-commit secrets, checkpoint each milestone."
+(see AGENT_HANDOVER.md and PR #1). All independent engineering is done
+(234/234 unit + 30/30 e2e, CI green). Goal: staging deployment +
+live-credentials verification per docs/DEPLOYMENT.md §5, then owner review
+and merge. Keep all suites green, never commit secrets."

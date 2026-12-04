@@ -9,7 +9,9 @@
 
 ## 2. Vercel project
 
-1. Import the repo. Framework preset: **Other**. Node 20.
+1. Import the repo. Framework preset: **Other**. Node 22 (`engines` pinned;
+   deploys install with `npm ci --omit=dev` — the Vercel CLI itself runs via
+   pinned `npx vercel@68.6.0`, not from repo dependencies).
 2. Set all env vars from [ENV.md](ENV.md) (Production + Preview as needed).
 3. Deploy. Add a Cron Job (Pro) or external scheduler:
    `POST https://<app>/api/delivery-run` with

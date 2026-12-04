@@ -44,3 +44,14 @@
   share links removed, 28×6 persona template sweep, metrics-ban tests.
 - Playwright suite (15 specs × desktop/mobile, mocked providers) + e2e CI job;
   fixed 390px customize overflow found by e2e.
+
+## 2.0.0-rc.3 — release gate (same branch)
+
+- Dependencies: `npm audit` fully clean (prod 0 vulns throughout; 21–36
+  dev-only Vercel-CLI advisories eliminated by moving the CLI out of the
+  dependency tree to pinned `npx vercel@68.6.0`). CI now gates
+  `npm audit --omit=dev` at high+.
+- Deploy validation: real `@vercel/node` bundles 20/20 API entrypoints;
+  Node pinned to 22.x; `npm ci --omit=dev` install; committed route/build
+  regression check (`scripts/check-routes.js`, CI-enforced).
+- Worker rate limit added; handover + architecture docs reconciled.
