@@ -66,6 +66,18 @@ describe('(H1) scrypt password hashing', () => {
     assert.equal(lib.verifyAdminCredentials('admin', 'nope'), false);
   });
 
+  it('DB schema + migration accept the scrypt hash format', () => {
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const root = path.join(__dirname, '..');
+    const schema = fs.readFileSync(path.join(root, 'supabase', 'schema.sql'), 'utf8');
+    const mig = fs.readFileSync(path.join(root, 'supabase', 'migration-005.sql'), 'utf8');
+    assert.ok(schema.includes('scrypt\\$'), 'schema rejects scrypt hashes');
+    assert.ok(mig.includes('admin_users_password_hash_check'), 'migration missing');
+    // Produced hashes satisfy the widened constraint shape.
+    assert.match(lib.hashPasswordScrypt('pw'), /^scrypt\$[0-9]+\$[0-9]+\$[0-9]+\$[0-9a-f]+\$[0-9a-f]+$/);
+  });
+
   it('admin-login accepts scrypt-hashed passwords', async () => {
     process.env.ADMIN_PASSWORD_HASH = lib.hashPasswordScrypt('s3cret!');
     const login = require('../api/admin-login');

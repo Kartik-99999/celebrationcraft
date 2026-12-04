@@ -19,7 +19,10 @@ create index if not exists idx_customers_whatsapp on customers (whatsapp);
 create table if not exists admin_users (
   id uuid primary key default gen_random_uuid(),
   username text not null unique check (char_length(username) between 3 and 64),
-  password_hash text not null check (password_hash ~ '^[0-9a-f]{64}$'),
+  password_hash text not null check (
+    password_hash ~ '^scrypt\$[0-9]+\$[0-9]+\$[0-9]+\$[0-9a-f]+\$[0-9a-f]+$'
+    or password_hash ~ '^[0-9a-f]{64}$'
+  ),
   role text not null default 'admin' check (role in ('admin', 'support')),
   created_at timestamptz not null default now(),
   last_login_at timestamptz
