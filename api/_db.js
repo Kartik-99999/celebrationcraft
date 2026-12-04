@@ -325,6 +325,18 @@ async function pgMarkEventSeen(eventId) {
   }
 }
 
+// Atomic event claim: true ONLY for the first claimant across instances.
+async function pgClaimEvent(eventId) {
+  if (!eventId) return false;
+  try {
+    await insert('webhook_events', { event_id: eventId });
+    return true;
+  } catch (err) {
+    if (err && err.status === 409) return false;
+    throw err;
+  }
+}
+
 // ── Audit log ────────────────────────────────────────────────────────
 async function audit(actor, action, entity, entityId, meta, ip) {
   if (!dbEnabled()) return;
@@ -423,5 +435,5 @@ module.exports = {
   mirrorOrder, audit,
   storageUpload, storagePublicUrl, storageSign, storageRemove, delEq,
   pgFindById, pgFindByRzpOrderId, pgFindByPaymentId, pgFindByIdempotencyKey,
-  pgCreate, pgUpdate, pgClaimPaymentId, pgEventSeen, pgMarkEventSeen,
+  pgCreate, pgUpdate, pgClaimPaymentId, pgEventSeen, pgMarkEventSeen, pgClaimEvent,
 };

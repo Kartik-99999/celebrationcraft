@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ verified: false, error: 'Method not allowed.' });
 
   // Rate limit: 30 verifications / IP / minute
-  if (!lib.enforceRateLimit(req, res, 'verify-payment', 30, 60 * 1000)) {
+  if (!await lib.enforceRateLimit(req, res, 'verify-payment', 30, 60 * 1000)) {
     return res.status(429).json({ verified: false, error: 'Too many requests. Please try again shortly.' });
   }
 

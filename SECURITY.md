@@ -13,6 +13,24 @@
 | CSV injection | Formula-prefix neutralisation + quoting |
 | Info disclosure | Generic error payloads; secret-free health endpoint |
 | Test keys in prod | `assertKeyEnv()` fails closed |
+| Fast admin password hash | scrypt (`N=16384,r=8,p=1`); legacy sha256 accepted only as migration path |
+| Session theft (long-lived) | 4h absolute TTL + `ADMIN_TOKEN_VERSION` instant revocation |
+| Per-instance rate-limit bypass | L1 in-memory + L2 distributed Upstash INCR quota |
+| Concurrent webhook redelivery | Atomic event claim (`claimEvent`); UNIQUE payment claims |
+| Non-durable prod store | All payment endpoints 503 when prod lacks Postgres/Upstash |
+
+## Reviewed boundaries (P4 audit)
+
+- **Authorisation:** every privileged route gates on `requireAdmin`
+  (admin/send/health) or paid-entitlement + store agreement (upload, publish,
+  manage, delivery). Tokens alone never suffice — refunds revoke by store state.
+- **CSP compatibility:** app CSP allows Razorpay (`script-src`, `frame-src`,
+  `connect-src`), cdnjs (GSAP), Google Fonts, `https:` images (QR service,
+  photo redirects). Sandboxed preview iframes inherit it; templates only use
+  allowlisted hosts. Published sites carry no CSP — origin isolation on the
+  storage domain is the control (documented, accepted).
+- **Cache/URL lifetimes:** `/site` redirects cache 5 min; photo signed URLs
+  1h and re-gated per hit; unpublish/delete/expire remove bytes (P3).
 
 ## Reporting
 

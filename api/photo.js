@@ -12,7 +12,7 @@ module.exports = async function handler(req, res) {
   lib.setCors(res, req);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET') return lib.fail(res, 405, 'Method not allowed.');
-  if (!lib.enforceRateLimit(req, res, 'photo-view', 300, 60 * 1000)) return;
+  if (!await lib.enforceRateLimit(req, res, 'photo-view', 300, 60 * 1000)) return;
 
   try {
     const q = req.query || {};

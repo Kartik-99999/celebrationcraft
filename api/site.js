@@ -18,7 +18,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET') return lib.fail(res, 405, 'Method not allowed.');
   // Public route, generous limit to survive share spikes.
-  if (!lib.enforceRateLimit(req, res, 'site-view', 300, 60 * 1000)) return;
+  if (!await lib.enforceRateLimit(req, res, 'site-view', 300, 60 * 1000)) return;
 
   try {
     const q = req.query || {};

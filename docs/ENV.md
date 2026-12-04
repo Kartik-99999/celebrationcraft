@@ -18,7 +18,8 @@ All server-only unless noted. See `.env.example` for placeholders.
 | `WHATSAPP_MOCK` | staging | `true` = record mock sends (labelled) |
 | `TWILIO_ACCOUNT_SID/AUTH_TOKEN/WHATSAPP_FROM` | Twilio WA | all three or provider skipped |
 | `META_WA_TOKEN/META_PHONE_NUMBER_ID` | Meta WA | both or provider skipped |
-| `ADMIN_USERNAME/PASSWORD_HASH/SESSION_SECRET` | /admin | sha256 hex; secret ≥32 chars |
+| `ADMIN_USERNAME/PASSWORD_HASH/SESSION_SECRET` | /admin | scrypt `scrypt$N$r$p$salt$key` (legacy sha256 hex accepted during migration — replace it); secret ≥32 chars |
+| `ADMIN_TOKEN_VERSION` | /admin | integer, default 1; bump to revoke all sessions |
 | `ALLOWED_ORIGINS` | CORS | comma list, no `*` |
 
 Generate secrets: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.

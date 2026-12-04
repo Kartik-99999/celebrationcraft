@@ -95,7 +95,7 @@ module.exports = async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET') return lib.fail(res, 405, 'Method not allowed.');
   if (!lib.requireAdmin(req, res)) return;
-  if (!lib.enforceRateLimit(req, res, 'admin-data', 120, 60 * 1000)) return;
+  if (!await lib.enforceRateLimit(req, res, 'admin-data', 120, 60 * 1000)) return;
   if (!db.dbEnabled()) return lib.fail(res, 501, 'Database is not configured.');
   try {
     const q = req.query || {};

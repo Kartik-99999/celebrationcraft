@@ -34,7 +34,7 @@ async function handler(req, res) {
   lib.setCors(res, req, 'POST, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return lib.fail(res, 405, 'Method not allowed.');
-  if (!lib.enforceRateLimit(req, res, 'razorpay-webhook', 300, 60 * 1000)) return;
+  if (!await lib.enforceRateLimit(req, res, 'razorpay-webhook', 300, 60 * 1000)) return;
   if (!store.requireDurableStore(res)) return;
 
   let raw;
@@ -58,12 +58,12 @@ async function handler(req, res) {
     return lib.fail(res, 400, 'Invalid webhook payload.');
   }
 
-  // Replay protection: each event id is processed at most once.
+  // Replay protection: atomic claim, so concurrent redelivery of the same
+  // event id processes exactly once even across serverless instances.
   const eventId = typeof event.id === 'string' ? event.id : '';
-  if (eventId && (await store.isEventSeen(eventId))) {
+  if (eventId && !(await store.claimEvent(eventId))) {
     return res.status(200).json({ received: true, deduplicated: true });
   }
-  if (eventId) await store.markEventSeen(eventId);
 
   const name = event.event;
   const payload = (event.payload && event.payload.payment && event.payload.payment.entity)

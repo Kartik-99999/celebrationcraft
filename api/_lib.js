@@ -87,8 +87,12 @@ function serverError(res, err, publicMessage) {
   return res.status(500).json({ error: publicMessage || 'Something went wrong. Please try again.' });
 }
 
-// ── Rate limiting (in-memory, per instance; best-effort on serverless) ──
-// Keyed per endpoint + client IP. Returns {ok:true} or {ok:false, retryAfter}.
+// ── Rate limiting: L1 in-memory + L2 distributed (Upstash) ────────────
+// Keyed per endpoint + client IP. L1 always runs (fast, per-instance).
+// When UPSTASH_* is configured, L2 enforces the same budget GLOBALLY via an
+// atomic INCR on a fixed-window key, so N serverless instances share one
+// quota instead of N× the budget. L2 outage degrades to L1-only (logged);
+// L1 still bounds per-instance abuse. Returns {ok} / sends 429.
 const _buckets = new Map();
 function rateLimit(key, maxHits, windowMs) {
   const now = Date.now();
@@ -107,24 +111,60 @@ function rateLimit(key, maxHits, windowMs) {
   }
   return { ok: true };
 }
+function _rateLimitStore() {
+  return process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+    ? { url: String(process.env.UPSTASH_REDIS_REST_URL).replace(/\/+$/, ''), token: process.env.UPSTASH_REDIS_REST_TOKEN }
+    : null;
+}
+async function rateLimitGlobal(key, maxHits, windowMs) {
+  const cfg = _rateLimitStore();
+  if (!cfg) return { ok: true, distributed: false };
+  const windowIdx = Math.floor(Date.now() / windowMs);
+  const rkey = `cc:rl:${key}:${windowIdx}`;
+  const ttlSec = Math.max(1, Math.ceil((windowMs * 2) / 1000));
+  const headers = { Authorization: `Bearer ${cfg.token}` };
+  const n = await fetch(`${cfg.url}/INCR/${encodeURIComponent(rkey)}`, { headers }).then((r) => {
+    if (!r.ok) throw new Error(`upstash incr ${r.status}`);
+    return r.json();
+  }).then((j) => Number(j.result));
+  // Best-effort expiry so keys self-clean (failure here never fails the request).
+  fetch(`${cfg.url}/EXPIRE/${encodeURIComponent(rkey)}/${ttlSec}`, { headers }).catch(() => {});
+  if (n > maxHits) {
+    const resetIn = windowMs - (Date.now() % windowMs);
+    return { ok: false, retryAfter: Math.ceil(resetIn / 1000), distributed: true };
+  }
+  return { ok: true, distributed: true };
+}
 function clientIp(req) {
   const fwd = req.headers && req.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd) return fwd.split(',')[0].trim().slice(0, 64);
   return (req.socket && req.socket.remoteAddress) || 'unknown';
 }
-function enforceRateLimit(req, res, endpoint, maxHits, windowMs) {
-  const r = rateLimit(`${endpoint}:${clientIp(req)}`, maxHits, windowMs);
-  if (!r.ok) {
-    res.setHeader('Retry-After', String(r.retryAfter));
+async function enforceRateLimit(req, res, endpoint, maxHits, windowMs) {
+  const key = `${endpoint}:${clientIp(req)}`;
+  const l1 = rateLimit(key, maxHits, windowMs);
+  if (!l1.ok) {
+    res.setHeader('Retry-After', String(l1.retryAfter));
     fail(res, 429, 'Too many requests. Please try again shortly.');
     return false;
+  }
+  try {
+    const l2 = await rateLimitGlobal(key, maxHits, windowMs);
+    if (!l2.ok) {
+      res.setHeader('Retry-After', String(l2.retryAfter));
+      fail(res, 429, 'Too many requests. Please try again shortly.');
+      return false;
+    }
+  } catch (err) {
+    console.error('[ratelimit] L2 unavailable, L1-only:', err && err.message ? err.message : err);
   }
   return true;
 }
 
 // ── Admin auth: env-based credentials + HMAC-signed session tokens ──────
-// Env: ADMIN_USERNAME, ADMIN_PASSWORD_HASH (sha256 hex of password),
-//      ADMIN_SESSION_SECRET (long random string, >=32 chars).
+// Env: ADMIN_USERNAME, ADMIN_PASSWORD_HASH (scrypt format below),
+//      ADMIN_SESSION_SECRET (long random string, >=32 chars),
+//      ADMIN_TOKEN_VERSION (optional integer; bump to revoke all sessions).
 function adminConfigured() {
   return Boolean(
     process.env.ADMIN_USERNAME &&
@@ -134,6 +174,41 @@ function adminConfigured() {
 }
 function sha256Hex(s) {
   return crypto.createHash('sha256').update(String(s), 'utf8').digest('hex');
+}
+// scrypt password hashing (Node builtin, memory-hard). Stored format:
+//   scrypt$N$r$p$saltHex$keyHex   (e.g. scrypt$16384$8$1$<32hex>$<128hex>)
+// Legacy plain sha256 hex is still ACCEPTED for one migration window but
+// must be replaced (see docs/ENV.md); new deployments must use scrypt.
+const SCRYPT_DEFAULTS = { N: 16384, r: 8, p: 1, keyLen: 64 };
+function hashPasswordScrypt(password, saltHex) {
+  const salt = saltHex || crypto.randomBytes(16).toString('hex');
+  const key = crypto.scryptSync(String(password), Buffer.from(salt, 'hex'),
+    SCRYPT_DEFAULTS.keyLen, { N: SCRYPT_DEFAULTS.N, r: SCRYPT_DEFAULTS.r, p: SCRYPT_DEFAULTS.p });
+  return `scrypt$${SCRYPT_DEFAULTS.N}$${SCRYPT_DEFAULTS.r}$${SCRYPT_DEFAULTS.p}$${salt}$${key.toString('hex')}`;
+}
+function verifyPasswordHash(password, stored) {
+  if (typeof password !== 'string' || typeof stored !== 'string') return false;
+  if (stored.startsWith('scrypt$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 6) return false;
+    const N = Number(parts[1]), r = Number(parts[2]), p = Number(parts[3]);
+    if (![N, r, p].every((n) => Number.isInteger(n) && n > 0) || N > 1048576) return false;
+    if (!/^[0-9a-f]+$/.test(parts[4]) || !/^[0-9a-f]+$/.test(parts[5])) return false;
+    let derived;
+    try {
+      derived = crypto.scryptSync(String(password), Buffer.from(parts[4], 'hex'),
+        Buffer.from(parts[5], 'hex').length, { N, r, p });
+    } catch (_) {
+      return false;
+    }
+    const expected = Buffer.from(parts[5], 'hex');
+    return derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  }
+  // Legacy migration path: raw sha256 hex (fast hash; replace with scrypt).
+  if (/^[0-9a-f]{64}$/.test(stored)) {
+    return timingSafeEq(sha256Hex(password), stored);
+  }
+  return false;
 }
 function timingSafeEq(a, b) {
   const ab = Buffer.from(String(a), 'utf8');
@@ -145,7 +220,12 @@ function verifyAdminCredentials(user, pass) {
   if (!adminConfigured()) return false;
   if (typeof user !== 'string' || typeof pass !== 'string') return false;
   if (!timingSafeEq(user, process.env.ADMIN_USERNAME)) return false;
-  return timingSafeEq(sha256Hex(pass), process.env.ADMIN_PASSWORD_HASH);
+  return verifyPasswordHash(pass, process.env.ADMIN_PASSWORD_HASH);
+}
+// True when the configured hash still uses the legacy fast-hash format.
+function adminHashNeedsUpgrade() {
+  const h = String(process.env.ADMIN_PASSWORD_HASH || '');
+  return /^[0-9a-f]{64}$/.test(h);
 }
 function b64uEncode(buf) {
   return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -154,9 +234,16 @@ function b64uDecode(s) {
   const b64 = String(s).replace(/-/g, '+').replace(/_/g, '/');
   return Buffer.from(b64, 'base64');
 }
-const ADMIN_SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8h
+const ADMIN_SESSION_TTL_MS = 4 * 60 * 60 * 1000; // 4h idle-absolute cap
+function adminTokenVersion() {
+  const v = Number(process.env.ADMIN_TOKEN_VERSION || '1');
+  return Number.isInteger(v) && v > 0 ? v : 1;
+}
 function mintAdminToken() {
-  const payload = JSON.stringify({ sub: 'admin', iat: Date.now(), exp: Date.now() + ADMIN_SESSION_TTL_MS });
+  const payload = JSON.stringify({
+    sub: 'admin', iat: Date.now(), exp: Date.now() + ADMIN_SESSION_TTL_MS,
+    tv: adminTokenVersion(),
+  });
   const p = b64uEncode(payload);
   const sig = b64uEncode(crypto.createHmac('sha256', process.env.ADMIN_SESSION_SECRET).update(p).digest());
   return `${p}.${sig}`;
@@ -171,6 +258,11 @@ function verifyAdminToken(token) {
     const payload = JSON.parse(b64uDecode(p).toString('utf8'));
     if (payload.sub !== 'admin') return false;
     if (typeof payload.exp !== 'number' || Date.now() > payload.exp) return false;
+    // Version check: bump ADMIN_TOKEN_VERSION to revoke every live session
+    // (e.g. after a suspected secret leak). Legacy tokens without tv verify
+    // only while the version is still 1.
+    const tv = payload.tv === undefined ? 1 : payload.tv;
+    if (tv !== adminTokenVersion()) return false;
     return true;
   } catch (_) {
     return false;
@@ -305,8 +397,9 @@ module.exports = {
   basePriceFor, discountFor,
   isStr, isDigits, isEmail, isHex, isRzpId,
   setCors, allowedOrigin, fail, serverError,
-  rateLimit, enforceRateLimit, clientIp,
-  adminConfigured, verifyAdminCredentials, mintAdminToken, verifyAdminToken,
+  rateLimit, rateLimitGlobal, enforceRateLimit, clientIp,
+  adminConfigured, verifyAdminCredentials, adminHashNeedsUpgrade, mintAdminToken, verifyAdminToken,
+  hashPasswordScrypt, verifyPasswordHash, adminTokenVersion,
   requireAdmin, bearerToken, timingSafeEq, sha256Hex, ADMIN_SESSION_TTL_MS,
   claimPaymentId,
   keyMode, activeKeyMode, assertKeyEnv,

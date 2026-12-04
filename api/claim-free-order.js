@@ -12,7 +12,7 @@ module.exports = async function handler(req, res) {
   lib.setCors(res, req);
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ verified: false, error: 'Method not allowed.' });
-  if (!lib.enforceRateLimit(req, res, 'claim-free-order', 30, 60 * 1000)) {
+  if (!await lib.enforceRateLimit(req, res, 'claim-free-order', 30, 60 * 1000)) {
     return res.status(429).json({ verified: false, error: 'Too many requests. Please try again shortly.' });
   }
 

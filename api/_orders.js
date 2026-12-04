@@ -240,8 +240,24 @@ async function markEventSeen(eventId) {
   saveDb();
 }
 
+// Atomic claim: true ONLY for the first claimant (fixes check-then-act race
+// between isEventSeen and markEventSeen under concurrent webhook delivery).
+async function claimEvent(eventId) {
+  if (!eventId) return false;
+  if (usePg()) return db.pgClaimEvent(eventId);
+  if (useUpstash()) {
+    const r = await uz(['SETNX', K.evt(eventId), '1']);
+    return Boolean(r && Number(r.result) === 1); // 1 = newly set, 0 = existed
+  }
+  const dbFile = loadDb();
+  if (dbFile.events[eventId]) return false;
+  dbFile.events[eventId] = 1;
+  saveDb();
+  return true;
+}
+
 module.exports = {
   create, findById, findByRzpOrderId, findByPaymentId, findByIdempotencyKey,
-  update, claimPaymentId, isEventSeen, markEventSeen,
+  update, claimPaymentId, isEventSeen, markEventSeen, claimEvent,
   useUpstash, usePg, isProd, storeMode, requireDurableStore, storeFile, _resetCache,
 };

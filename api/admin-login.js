@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return lib.fail(res, 405, 'Method not allowed.');
 
   // Strict rate limit on login: 5 attempts / IP / minute
-  if (!lib.enforceRateLimit(req, res, 'admin-login', 5, 60 * 1000)) return;
+  if (!await lib.enforceRateLimit(req, res, 'admin-login', 5, 60 * 1000)) return;
 
   try {
     if (!lib.adminConfigured()) {

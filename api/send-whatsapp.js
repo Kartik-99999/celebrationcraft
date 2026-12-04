@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
   if (!lib.requireAdmin(req, res)) return;
 
   // Rate limit: 10 sends / IP / minute (paid endpoint)
-  if (!lib.enforceRateLimit(req, res, 'send-whatsapp', 10, 60 * 1000)) return;
+  if (!await lib.enforceRateLimit(req, res, 'send-whatsapp', 10, 60 * 1000)) return;
 
   try {
     const body = req.body || {};

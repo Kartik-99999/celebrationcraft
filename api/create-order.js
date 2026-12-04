@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return lib.fail(res, 405, 'Method not allowed.');
 
   // Rate limit: 20 order mints / IP / minute
-  if (!lib.enforceRateLimit(req, res, 'create-order', 20, 60 * 1000)) return;
+  if (!await lib.enforceRateLimit(req, res, 'create-order', 20, 60 * 1000)) return;
 
   // Test/prod separation: fail closed on missing keys or test keys in prod.
   const env = lib.assertKeyEnv();

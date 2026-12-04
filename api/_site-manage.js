@@ -19,7 +19,7 @@ function makeHandler(mode) {
     lib.setCors(res, req);
     if (req.method === 'OPTIONS') return res.status(200).end();
     if (req.method !== 'POST') return lib.fail(res, 405, 'Method not allowed.');
-    if (!lib.enforceRateLimit(req, res, `site-${mode}`, 20, 60 * 1000)) return;
+    if (!await lib.enforceRateLimit(req, res, `site-${mode}`, 20, 60 * 1000)) return;
     if (!db.dbEnabled()) return lib.fail(res, 501, 'Publishing is not configured on this deployment.');
     try {
       const body = req.body || {};
