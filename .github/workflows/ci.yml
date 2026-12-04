@@ -29,3 +29,15 @@ jobs:
         run: |
           ! git grep -n "celebrate@123\|const ADMIN_PASS" -- '*.html' '*.js' ':!tests/*.test.js' || (echo "HARDCODED CRED FOUND" && exit 1)
           echo "admin-cred scan clean"
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

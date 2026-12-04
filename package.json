@@ -1,18 +1,20 @@
 {
   "name": "celebrationcraft",
   "version": "1.0.0",
-  "description": "Premium celebration website SaaS — India's #1 personalised birthday & event site platform",
+  "description": "Premium celebration website SaaS — personalised birthday & event sites",
   "private": true,
   "scripts": {
     "dev": "vercel dev",
     "deploy": "vercel --prod",
     "deploy:preview": "vercel",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "razorpay": "^2.9.2"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "vercel": "^33.0.0"
   },
   "engines": {
