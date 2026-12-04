@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'eng/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: |
+          for f in api/*.js tests/*.test.js assets/*.js; do
+            node --check "$f" || exit 1
+          done
+      - name: Validate vercel.json
+        run: node -e "JSON.parse(require('fs').readFileSync('vercel.json','utf8')); console.log('vercel.json OK')"
+      - name: Check deployment routes
+        run: node scripts/check-routes.js
+      - name: Dependency vulnerability scan
+        run: |
+          npm audit --omit=dev --audit-level=high
+          echo "--- full tree (informational) ---"
+          npm audit || true
+      - name: Secret scan (tracked files + documented allowlist)
+        run: bash scripts/secret-scan.sh
+      - name: No hardcoded admin credentials
+        run: |
+          ! git grep -n "celebrate@123\|const ADMIN_PASS" -- '*.html' '*.js' ':!tests/*.test.js' || (echo "HARDCODED CRED FOUND" && exit 1)
+          echo "admin-cred scan clean"
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

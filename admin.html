@@ -243,6 +243,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
 #dashboard-wrap{display:none;}
 #dashboard-wrap.visible{display:block;}
 </style>
+<link rel="stylesheet" href="/assets/a11y.css">
 </head>
 <body>
 
@@ -283,8 +284,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
     </div>
 
     <div class="login-hint">
-      Default: <strong>admin</strong> / <strong>celebrate@123</strong><br>
-      <span style="font-size:.65rem;color:var(--muted2)">Change these in the JS before going live</span>
+      Authorized access only. Credentials are managed server-side.
     </div>
   </div>
 </div>
@@ -475,7 +475,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
         <div style="background:rgba(37,211,102,.04);border:1px solid rgba(37,211,102,.15);border-radius:var(--r);padding:1rem;font-size:.8rem;color:var(--muted);line-height:1.75;">
           🎉 Hi <span style="color:var(--green-b)">{CustomerName}</span>!<br><br>
           Your CelebrationCraft website is ready! 🎊<br><br>
-          Click to view: <span style="color:var(--blue-b)">https://celebrationcraft.in/site/{OrderID}</span><br><br>
+          Open your published link from the generator page to view it.<br><br>
           Thank you for celebrating with us! 💙<br>
           — CelebrationCraft Team
         </div>
@@ -550,6 +550,36 @@ function toast(msg,type=''){
   clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2800);
 }
 
+// ── OUTPUT ESCAPING (context-aware: HTML text vs attribute) ──
+function esc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function escAttr(s){ return esc(s); } // quotes covered; always use inside "..."
+
+// Delegated actions — avoids inline onclick string interpolation entirely
+// (no quote-breakout XSS from order names/numbers).
+document.addEventListener('click', function(e){
+  const b = e.target.closest('[data-act]');
+  if(!b) return;
+  const act = b.getAttribute('data-act');
+  const id = b.getAttribute('data-id') || '';
+  if(act === 'wa' && id){
+    const o = getAllOrders().find(x=>x.id===id);
+    if(o) sendWA(o.id, o.name, o.whatsapp);
+  } else if(act === 'chat'){
+    sendWA('', b.getAttribute('data-name') || '', b.getAttribute('data-num') || '');
+  } else if(act === 'view' && id){ viewOrder(id); }
+  else if(act === 'deliver' && id){ markDelivered(id); }
+  else if(act === 'regen' && id){ regenOrder(id); closeModal(); }
+  else if(act === 'del' && id){ deleteOrder(id); closeModal(); }
+  else if(act === 'wa-modal' && id){
+    const o = getAllOrders().find(x=>x.id===id);
+    if(o) sendWA(o.id, o.name, o.whatsapp);
+    closeModal();
+  }
+});
+
 // ── CLOCK ──
 function updateClock(){
   const now=new Date();
@@ -612,8 +642,26 @@ const TMPL_STATS=[
 ];
 
 function getAllOrders(){
+  if(LIVE.on) return LIVE.orders;
   const stored=JSON.parse(localStorage.getItem('cc_orders')||'[]');
   return [...stored,...BASE_ORDERS];
+}
+
+// ── LIVE DATA (database-backed; falls back to labelled demo data) ──
+const LIVE={on:false,summary:null,orders:[],deliveries:[]};
+function liveBadge(){return LIVE.on?'● Live database':'● Demo data (local)';}
+async function loadLiveData(){
+  try{
+    const t=sessionStorage.getItem(TOKEN_KEY)||'';
+    const s=await fetch('/api/admin-data?section=summary',{headers:{Authorization:'Bearer '+t}});
+    if(!s.ok){LIVE.on=false;return;}
+    LIVE.summary=await s.json().then(j=>j.data);
+    const o=await fetch('/api/admin-data?section=orders&per=100',{headers:{Authorization:'Bearer '+t}});
+    if(o.ok){LIVE.orders=(await o.json()).data.rows;}
+    const d=await fetch('/api/admin-data?section=deliveries&per=100',{headers:{Authorization:'Bearer '+t}});
+    if(d.ok){LIVE.deliveries=(await d.json()).data.rows;}
+    LIVE.on=true;
+  }catch(e){LIVE.on=false;}
 }
 
 let activeFilter='all';
@@ -639,15 +687,16 @@ function renderDashboard(){
   const orders=getAllOrders();
   const today=new Date().toISOString().slice(0,10);
   const todayOrders=orders.filter(o=>o.date&&o.date.startsWith(today));
-  const rev=orders.reduce((s,o)=>s+(o.amount||0),0);
-  const todayRev=todayOrders.reduce((s,o)=>s+(o.amount||0),0);
+  const paidOnly=o=>o.status==='paid'||o.status==='delivered';
+  const rev=(LIVE.on&&LIVE.summary)?LIVE.summary.revenue:orders.filter(paidOnly).reduce((s,o)=>s+(o.amount||0),0);
+  const todayRev=(LIVE.on&&LIVE.summary)?LIVE.summary.todayRevenue:todayOrders.filter(paidOnly).reduce((s,o)=>s+(o.amount||0),0);
   const pending=orders.filter(o=>o.status==='paid').length;
   const delivered=orders.filter(o=>o.status==='delivered').length;
 
   // Update sidebar badges
   document.getElementById('sb-orders-count').textContent=orders.length;
   document.getElementById('sb-wa-count').textContent=pending;
-  document.getElementById('dash-sub').textContent=`${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${todayOrders.length} orders today`;
+  document.getElementById('dash-sub').textContent=`${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${todayOrders.length} orders today · ${liveBadge()}`;
 
   // Stat cards
   const statsData=[
@@ -670,7 +719,7 @@ function renderDashboard(){
     {val:delivered,lbl:'Sites Delivered',icon:'<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>',bg:'rgba(59,130,246,.1)',brd:'rgba(59,130,246,.2)',c:'var(--blue-b)'},
     {val:orders.filter(o=>o.status==='delivered').length,lbl:'WhatsApp Sent',icon:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',bg:'rgba(37,211,102,.1)',brd:'rgba(37,211,102,.2)',c:'#25D366'},
     {val:new Set(orders.map(o=>o.whatsapp)).size,lbl:'Unique Customers',icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',bg:'rgba(139,92,246,.1)',brd:'rgba(139,92,246,.2)',c:'#A78BFA'},
-    {val:'5.0 ★',lbl:'Avg. Rating',icon:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',bg:'rgba(245,158,11,.1)',brd:'rgba(245,158,11,.2)',c:'var(--gold-b)'},
+    {val:'—',lbl:'Avg. Rating (no ratings yet)',icon:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',bg:'rgba(245,158,11,.1)',brd:'rgba(245,158,11,.2)',c:'var(--gold-b)'},
   ];
   metrics.forEach(m=>{
     const d=document.createElement('div');d.className='metric-card';
@@ -678,8 +727,9 @@ function renderDashboard(){
     mr.appendChild(d);
   });
 
-  renderBarChart('bar-chart',CHART_7,'day');
-  const total7=CHART_7.reduce((s,d)=>s+d.rev,0);
+  const chart7=(LIVE.on&&LIVE.summary)?LIVE.summary.series7:CHART_7;
+  renderBarChart('bar-chart',chart7,'day');
+  const total7=chart7.reduce((s,d)=>s+d.rev,0);
   document.getElementById('chart-7d').textContent='₹'+total7.toLocaleString();
   renderTmplList('tmpl-list',4);
   renderOrderRows('recent-orders-list',orders.slice(0,5));
@@ -699,8 +749,9 @@ function renderBarChart(containerId,data,key){
 
 function renderTmplList(id,limit){
   const el=document.getElementById(id);if(!el)return;el.innerHTML='';
-  const max=TMPL_STATS[0].orders;
-  TMPL_STATS.slice(0,limit).forEach((t,i)=>{
+  const stats=(LIVE.on&&LIVE.summary&&LIVE.summary.templates.length)?LIVE.summary.templates:TMPL_STATS;
+  const max=Math.max(...stats.map(t=>t.orders),1);
+  stats.slice(0,limit).forEach((t,i)=>{
     const pct=Math.round((t.orders/max)*100);
     const row=document.createElement('div');row.className='tmpl-row';
     row.innerHTML=`<span class="tmpl-name">${t.name}</span><div class="tmpl-bar-wrap"><div class="tmpl-bar-fill" style="width:0%;background:${t.color}" data-w="${pct}"></div></div><span class="tmpl-count">${t.orders}</span>`;
@@ -715,15 +766,16 @@ function orderRowHTML(o){
   const sdot={paid:'var(--green-b)',pending:'var(--gold-b)',delivered:'var(--blue-b)'}[o.status];
   const tmplDisplay = o.templateName || o.template || '—';
   const photoDisplay = o.photoCount || o.photos || '—';
-  return`<div class="tbl-name">${o.name}<div class="tbl-id">${o.id}</div></div>
-    <div class="tbl-cell" title="${tmplDisplay}">${tmplDisplay.length>22?tmplDisplay.slice(0,20)+'…':tmplDisplay}</div>
-    <div class="tbl-cell">${o.occasion} · ${photoDisplay}📸</div>
-    <div class="tbl-amount">₹${o.amount}</div>
-    <div><span class="status-pill ${sc}"><span class="s-dot" style="background:${sdot}"></span>${o.status}</span></div>
+  const shortTmpl = tmplDisplay.length>22?tmplDisplay.slice(0,20)+'…':tmplDisplay;
+  return`<div class="tbl-name">${esc(o.name)}<div class="tbl-id">${esc(o.id)}</div></div>
+    <div class="tbl-cell" title="${escAttr(tmplDisplay)}">${esc(shortTmpl)}</div>
+    <div class="tbl-cell">${esc(o.occasion)} · ${esc(photoDisplay)}📸</div>
+    <div class="tbl-amount">₹${esc(o.amount)}</div>
+    <div><span class="status-pill ${sc}"><span class="s-dot" style="background:${sdot}"></span>${esc(o.status)}</span></div>
     <div class="action-row">
-      <button class="a-btn a-send" onclick="sendWA('${o.id}','${o.name}','${o.whatsapp}')">💬</button>
-      <button class="a-btn a-view" onclick="viewOrder('${o.id}')">👁</button>
-      <button class="a-btn a-del" onclick="markDelivered('${o.id}')">✓</button>
+      <button class="a-btn a-send" data-act="wa" data-id="${escAttr(o.id)}">💬</button>
+      <button class="a-btn a-view" data-act="view" data-id="${escAttr(o.id)}">👁</button>
+      <button class="a-btn a-del" data-act="deliver" data-id="${escAttr(o.id)}">✓</button>
     </div>`;
 }
 
@@ -755,6 +807,7 @@ function filterOrders(){searchTerm=document.getElementById('search-input').value
 
 // ── WHATSAPP ──
 function renderWA(){
+  if(LIVE.on){renderWALive();return;}
   const orders=getAllOrders();
   const sent=orders.filter(o=>o.status==='delivered').length;
   const pending=orders.filter(o=>o.status==='paid').length;
@@ -768,17 +821,40 @@ function renderWA(){
     const isSent=o.status==='delivered';
     const item=document.createElement('div');item.className='wa-item';item.id='wa-item-'+o.id;
     item.innerHTML=`
-      <div class="wa-av" style="background:${colors[i%colors.length]}">${o.name[0]}</div>
+      <div class="wa-av" style="background:${colors[i%colors.length]}">${esc((o.name||'?')[0])}</div>
       <div class="wa-info">
-        <div class="wa-name">${o.name}</div>
-        <div class="wa-num">${o.whatsapp}</div>
-        <div class="wa-template">${o.template} · ${o.occasion}</div>
+        <div class="wa-name">${esc(o.name)}</div>
+        <div class="wa-num">${esc(o.whatsapp)}</div>
+        <div class="wa-template">${esc(o.template)} · ${esc(o.occasion)}</div>
       </div>
       <div class="wa-status-col">
         <div class="ws-dot" style="background:${isSent?'var(--green-b)':'var(--gold-b)'}"></div>
         <span class="ws-lbl" style="font-size:.68rem;color:${isSent?'var(--green-b)':'var(--gold-b)'}">${isSent?'Sent':'Pending'}</span>
       </div>
-      <button class="wa-act ${isSent?'sent':'unsent'}" onclick="${isSent?'':('sendWA(\''+o.id+'\',\''+o.name+'\',\''+o.whatsapp+'\')')}">${isSent?'✓ Sent':'Send Link'}</button>`;
+      <button class="wa-act ${isSent?'sent':'unsent'}" ${isSent?'':`data-act="wa" data-id="${escAttr(o.id)}"`}>${isSent?'✓ Sent':'Send Link'}</button>`;
+    list.appendChild(item);
+  });
+}
+
+function renderWALive(){
+  const rows=LIVE.deliveries;
+  const sent=rows.filter(d=>d.status==='sent'||d.status==='delivered').length;
+  const pending=rows.filter(d=>d.status==='queued'||d.status==='sending').length;
+  document.getElementById('wa-sent').textContent=sent;
+  document.getElementById('wa-pending-count').textContent=pending;
+  document.getElementById('wa-rate').textContent=Math.round((sent/Math.max(rows.length,1))*100)+'%';
+  const list=document.getElementById('wa-full-list');list.innerHTML='';
+  if(rows.length===0){list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--muted2);font-size:.82rem;">No deliveries yet</div>';return;}
+  rows.forEach(d=>{
+    const ok=d.status==='sent'||d.status==='delivered';
+    const lbl=d.provider==='mock'?'Sent (test mode)':d.status.replace(/_/g,' ');
+    const item=document.createElement('div');item.className='wa-item';
+    item.innerHTML=`<div class="wa-av" style="background:linear-gradient(135deg,#3B82F6,#8B5CF6)">WA</div>
+      <div class="wa-info"><div class="wa-name">${esc(d.order_id)}</div>
+      <div class="wa-num">${esc(d.recipient)}</div>
+      <div class="wa-template">attempts: ${esc(d.attempts)} · ${esc(d.provider||'—')}${d.last_error?' · '+esc(d.last_error):''}</div></div>
+      <div class="wa-status-col"><div class="ws-dot" style="background:${ok?'var(--green-b)':'var(--gold-b)'}"></div>
+      <span class="ws-lbl" style="font-size:.68rem;color:${ok?'var(--green-b)':'var(--gold-b)'}">${esc(lbl)}</span></div>`;
     list.appendChild(item);
   });
 }
@@ -792,8 +868,8 @@ function sendAllPending(){
 
 // ── REVENUE ──
 function renderRevenue(){
-  const orders=getAllOrders();
-  const rev=orders.reduce((s,o)=>s+(o.amount||0),0);
+  const orders=getAllOrders().filter(o=>o.status==='paid'||o.status==='delivered');
+  const rev=(LIVE.on&&LIVE.summary)?LIVE.summary.revenue:orders.reduce((s,o)=>s+(o.amount||0),0);
   const avg=orders.length?Math.round(rev/orders.length):0;
   const custom=orders.filter(o=>o.amount===500).reduce((s,o)=>s+o.amount,0);
   const todayRev=orders.filter(o=>o.date&&o.date.startsWith(new Date().toISOString().slice(0,10))).reduce((s,o)=>s+(o.amount||0),0);
@@ -807,8 +883,9 @@ function renderRevenue(){
 // ── TEMPLATES ──
 function renderTemplates(){
   const el=document.getElementById('all-tmpl-list');el.innerHTML='';
-  const max=TMPL_STATS[0].orders;
-  TMPL_STATS.forEach((t,i)=>{
+  const stats=(LIVE.on&&LIVE.summary&&LIVE.summary.templates.length)?LIVE.summary.templates:TMPL_STATS;
+  const max=Math.max(...stats.map(t=>t.orders),1);
+  stats.forEach((t,i)=>{
     const pct=Math.round((t.orders/max)*100);
     const row=document.createElement('div');
     row.style.cssText='display:flex;align-items:center;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--border);';
@@ -840,30 +917,63 @@ function renderCustomers(){
     row.style.cssText='display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:.8rem;padding:.85rem 1.2rem;border-bottom:1px solid var(--border);align-items:center;font-size:.78rem;color:var(--muted);cursor:pointer;transition:background .18s;';
     row.onmouseover=()=>row.style.background='rgba(255,255,255,.018)';row.onmouseout=()=>row.style.background='';
     row.innerHTML=`
-      <div style="font-size:.82rem;font-weight:600;color:var(--text)">${c.name}</div>
-      <div>${c.orders}</div>
-      <div style="color:var(--text);font-weight:600">₹${c.spent}</div>
-      <div>${new Date(c.last).toLocaleDateString('en-IN')}</div>
-      <button class="a-btn a-send" onclick="sendWA('',\'${c.name}\',\'${c.whatsapp}\')">💬 Chat</button>`;
+      <div style="font-size:.82rem;font-weight:600;color:var(--text)">${esc(c.name)}</div>
+      <div>${esc(c.orders)}</div>
+      <div style="color:var(--text);font-weight:600">₹${esc(c.spent)}</div>
+      <div>${esc(new Date(c.last).toLocaleDateString('en-IN'))}</div>
+      <button class="a-btn a-send" data-act="chat" data-name="${escAttr(c.name)}" data-num="${escAttr(c.whatsapp)}">💬 Chat</button>`;
     el.appendChild(row);
   });
 }
 
 // ── ACTIONS ──
-function sendWA(id,name,number,silent=false){
-  const msg=encodeURIComponent(`🎉 Hi ${name}!\n\nYour CelebrationCraft website is ready! 🎊\n\nClick to view: https://celebrationcraft.in/site/${id||'preview'}\n\nThank you for celebrating with us! 💙\n— CelebrationCraft Team`);
-  window.open(`https://wa.me/${(number||'').replace(/\D/g,'')}?text=${msg}`,'_blank');
-  // Update localStorage
-  const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
-  const idx=orders.findIndex(o=>o.id===id);
-  if(idx>=0){orders[idx].status='delivered';localStorage.setItem('cc_orders',JSON.stringify(orders));}
-  if(!silent)toast('✓ WhatsApp opened for '+name,'success');
-  // Update UI
+function markDeliveredSilent(id){
+  try{
+    const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
+    const idx=orders.findIndex(o=>o.id===id);
+    if(idx>=0){orders[idx].status='delivered';localStorage.setItem('cc_orders',JSON.stringify(orders));}
+  }catch(e){}
+}
+function updateWAItem(id){
   const item=document.getElementById('wa-item-'+id);
   if(item){
-    item.querySelector('.wa-act').textContent='✓ Sent';item.querySelector('.wa-act').className='wa-act sent';
-    item.querySelector('.ws-dot').style.background='var(--green-b)';item.querySelector('.ws-lbl').style.color='var(--green-b)';item.querySelector('.ws-lbl').textContent='Sent';
+    const act=item.querySelector('.wa-act');
+    if(act){act.textContent='✓ Sent';act.className='wa-act sent';act.removeAttribute('data-act');}
+    const dot=item.querySelector('.ws-dot');if(dot)dot.style.background='var(--green-b)';
+    const lbl=item.querySelector('.ws-lbl');if(lbl){lbl.style.color='var(--green-b)';lbl.textContent='Sent';}
   }
+}
+async function sendWA(id,name,number,silent=false){
+  // Prefer the authenticated server API (admin session required server-side).
+  try{
+    const o = getAllOrders().find(x=>x.id===id);
+    const token = sessionStorage.getItem(TOKEN_KEY) || '';
+    const resp = await fetch('/api/send-whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({
+        to: number, order_id: id || 'preview',
+        customer_name: name, template_name: o ? (o.templateName || o.template) : '',
+        // No site_url: only verified published links are ever sent (no guessing).
+      }),
+    });
+    const data = await resp.json().catch(()=>({}));
+    if(resp.ok && data.sent){
+      if(!silent) toast('✓ WhatsApp sent via server', 'success');
+      markDeliveredSilent(id);
+      updateWAItem(id);
+      return;
+    }
+    if(resp.ok && data.fallback_url){ window.open(data.fallback_url, '_blank'); }
+    else throw new Error('api-fallback');
+  } catch(e){
+    // Manual fallback: wa.me link composed locally
+    const msg=encodeURIComponent(`Hi ${name}!\n\nYour CelebrationCraft website is ready!\n\nOpen your published link from the generator page to view it.\n\nThank you for celebrating with us!\n— CelebrationCraft Team`);
+    window.open(`https://wa.me/${(number||'').replace(/\D/g,'')}?text=${msg}`,'_blank');
+  }
+  markDeliveredSilent(id);
+  if(!silent)toast('✓ WhatsApp opened for '+name,'success');
+  updateWAItem(id);
 }
 
 function viewOrder(id){
@@ -875,22 +985,22 @@ function viewOrder(id){
   const photoCount=o.photoCount||o.photos||'—';
   const hasFile=!!(o.templateFile);
   document.getElementById('modal-body').innerHTML=`
-    <div class="modal-detail-row"><span class="modal-lbl">Customer</span><span class="modal-val">${o.name||o.customer_name||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">For</span><span class="modal-val" style="color:var(--blue-b)">${o.celeb_name||o.name||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Template</span><span class="modal-val">${tmplName}${hasFile?` <span style="font-size:.6rem;color:var(--muted2)">(${o.templateFile})</span>`:''}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Occasion</span><span class="modal-val">${o.occasion||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Photos</span><span class="modal-val">${photoCount} photos uploaded</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Message</span><span class="modal-val" style="font-style:italic;font-size:.78rem;color:var(--muted)">${o.message?'"'+o.message.slice(0,80)+'…"':'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Amount</span><span class="modal-val" style="color:var(--green-b);font-weight:700">₹${o.amount}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Status</span><span class="modal-val"><span class="status-pill ${sc}">${o.status}</span></span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">WhatsApp</span><span class="modal-val">${o.whatsapp||'—'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Payment ID</span><span class="modal-val" style="font-size:.7rem;color:var(--muted2)">${o.payment_id||'DEMO'}</span></div>
-    <div class="modal-detail-row"><span class="modal-lbl">Date</span><span class="modal-val">${new Date(o.date).toLocaleString('en-IN')}</span></div>`;
+    <div class="modal-detail-row"><span class="modal-lbl">Customer</span><span class="modal-val">${esc(o.name||o.customer_name||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">For</span><span class="modal-val" style="color:var(--blue-b)">${esc(o.celeb_name||o.name||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Template</span><span class="modal-val">${esc(tmplName)}${hasFile?` <span style="font-size:.6rem;color:var(--muted2)">(${esc(o.templateFile)})</span>`:''}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Occasion</span><span class="modal-val">${esc(o.occasion||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Photos</span><span class="modal-val">${esc(photoCount)} photos uploaded</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Message</span><span class="modal-val" style="font-style:italic;font-size:.78rem;color:var(--muted)">${o.message?'"'+esc(o.message.slice(0,80))+'…"':'—'}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Amount</span><span class="modal-val" style="color:var(--green-b);font-weight:700">₹${esc(o.amount)}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Status</span><span class="modal-val"><span class="status-pill ${sc}">${esc(o.status)}</span></span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">WhatsApp</span><span class="modal-val">${esc(o.whatsapp||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Payment ID</span><span class="modal-val" style="font-size:.7rem;color:var(--muted2)">${esc(o.payment_id||'—')}</span></div>
+    <div class="modal-detail-row"><span class="modal-lbl">Date</span><span class="modal-val">${esc(new Date(o.date).toLocaleString('en-IN'))}</span></div>`;
   document.getElementById('modal-actions').innerHTML=`
-    <button class="modal-btn wa" onclick="sendWA('${o.id}','${o.name}','${o.whatsapp}');closeModal()">💬 Send WhatsApp</button>
-    <button class="modal-btn mark" onclick="regenOrder('${o.id}');closeModal()">🔄 Regenerate Site</button>
-    <button class="modal-btn mark" onclick="markDelivered('${o.id}');closeModal()">✓ Mark Delivered</button>
-    <button class="modal-btn del" onclick="deleteOrder('${o.id}');closeModal()">Delete</button>`;
+    <button class="modal-btn wa" data-act="wa-modal" data-id="${escAttr(o.id)}">💬 Send WhatsApp</button>
+    <button class="modal-btn mark" data-act="regen" data-id="${escAttr(o.id)}">🔄 Regenerate Site</button>
+    <button class="modal-btn mark" data-act="deliver" data-id="${escAttr(o.id)}">✓ Mark Delivered</button>
+    <button class="modal-btn del" data-act="del" data-id="${escAttr(o.id)}">Delete</button>`;
   document.getElementById('order-modal').classList.add('open');
 }
 
@@ -904,6 +1014,7 @@ function regenOrder(id){
 }
 
 function markDelivered(id){
+  if(LIVE.on){toast('Live orders update via real delivery events','info');return;}
   const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
   const idx=orders.findIndex(o=>o.id===id);
   if(idx>=0){orders[idx].status='delivered';localStorage.setItem('cc_orders',JSON.stringify(orders));}
@@ -911,6 +1022,7 @@ function markDelivered(id){
 }
 
 function deleteOrder(id){
+  if(LIVE.on){toast('Live orders cannot be deleted from the dashboard','info');return;}
   const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
   const filtered=orders.filter(o=>o.id!==id);
   localStorage.setItem('cc_orders',JSON.stringify(filtered));
@@ -920,18 +1032,26 @@ function deleteOrder(id){
 function closeModal(){document.getElementById('order-modal').classList.remove('open');}
 document.getElementById('order-modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
-function refreshAll(){renderDashboard();toast('✓ Refreshed','success');}
+async function refreshAll(){await loadLiveData();renderDashboard();toast(LIVE.on?'✓ Live data refreshed':'✓ Refreshed (demo data)','success');}
 
 function copyTemplate(){
-  const txt=`🎉 Hi {CustomerName}!\n\nYour CelebrationCraft website is ready! 🎊\n\nClick to view: https://celebrationcraft.in/site/{OrderID}\n\nThank you for celebrating with us! 💙\n— CelebrationCraft Team`;
+  const txt=`🎉 Hi {CustomerName}!\n\nYour CelebrationCraft website is ready! 🎊\n\nOpen your published link from the generator page to view it.\n\nThank you for celebrating with us! 💙\n— CelebrationCraft Team`;
   navigator.clipboard.writeText(txt).then(()=>toast('✓ Template copied!','success'));
 }
 
+function csvCell(v){
+  let s = v === null || v === undefined ? '' : String(v);
+  // CSV injection defence: neutralize formula-leading cells
+  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g,'""') + '"';
+}
 function exportCSV(){
   const orders=getAllOrders();
   const rows=[['ID','Name','Template','Occasion','Amount','Status','WhatsApp','Date'],...orders.map(o=>[o.id,o.name,o.template,o.occasion,o.amount,o.status,o.whatsapp,o.date])];
-  const csv=rows.map(r=>r.join(',')).join('\n');
-  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='celebrationcraft-orders.csv';a.click();
+  const csv=rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  const blob=new Blob(["\uFEFF"+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='celebrationcraft-orders.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   toast('✓ CSV exported!','success');
 }
 
@@ -943,91 +1063,107 @@ renderDashboard();
 </div>
 
 <script>
-// ══ LOGIN SYSTEM ══
-const ADMIN_USER = 'admin';
-const ADMIN_PASS = 'celebrate@123'; // Change before going live
-const SESSION_KEY = 'cc_admin_auth';
-const MAX_ATTEMPTS = 3;
-const LOCK_SECONDS = 30;
+// ══ LOGIN SYSTEM — server-side auth ══
+// Credentials live ONLY in server env vars (ADMIN_USERNAME / ADMIN_PASSWORD_HASH).
+// This page holds an opaque signed session token; the server re-verifies it
+// on every privileged call. Setting any sessionStorage flag grants nothing.
+const TOKEN_KEY = 'cc_admin_token';
+const MAX_ATTEMPTS = 5;
+const LOCK_SECONDS = 60;
 
-let failedAttempts = parseInt(sessionStorage.getItem('cc_attempts') || '0');
+let failedAttempts = 0;
 let isLocked = false;
 let lockInterval = null;
 
-// Check if already logged in this session
-function checkSession() {
-  const auth = sessionStorage.getItem(SESSION_KEY);
-  if (auth === 'true') {
-    showDashboard(false);
-  } else {
-    // If already had attempts this session, restore state
-    if (failedAttempts >= MAX_ATTEMPTS) {
-      triggerLock();
-    } else if (failedAttempts > 0) {
-      document.getElementById('login-attempts').style.display = 'block';
-      document.getElementById('attempts-left').textContent = MAX_ATTEMPTS - failedAttempts;
-    }
-  }
+function adminHeaders(extra){
+  const t = sessionStorage.getItem(TOKEN_KEY) || '';
+  return Object.assign({ 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + t }, extra || {});
 }
 
-function attemptLogin() {
+// Check server session on load — a local flag alone never unlocks the dashboard
+async function checkSession() {
+  const token = sessionStorage.getItem(TOKEN_KEY);
+  if (!token) return;
+  try {
+    const resp = await fetch('/api/admin-verify', { headers: adminHeaders() });
+    if (resp.ok) { showDashboard(false); return; }
+  } catch(e){ /* API unreachable — stay on login */ }
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+async function attemptLogin() {
   if (isLocked) return;
 
-  const user = document.getElementById('login-user').value.trim();
+  const user = document.getElementById('login-user').value.trim().slice(0,64);
   const pass = document.getElementById('login-pass').value;
   const btn = document.getElementById('login-btn');
   const errEl = document.getElementById('login-error');
   const box = document.getElementById('login-box');
+
+  if(!user || !pass){ errEl.classList.add('show'); return; }
 
   // Loading state
   btn.textContent = 'Verifying...';
   btn.classList.add('loading');
   errEl.classList.remove('show');
 
-  setTimeout(() => {
+  try {
+    const resp = await fetch('/api/admin-login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass }),
+    });
+    const data = await resp.json().catch(()=>({}));
     btn.textContent = 'Sign In →';
     btn.classList.remove('loading');
 
-    if (user === ADMIN_USER && pass === ADMIN_PASS) {
-      // SUCCESS
-      sessionStorage.setItem(SESSION_KEY, 'true');
-      sessionStorage.setItem('cc_attempts', '0');
+    if (resp.ok && data.token) {
+      // SUCCESS — store opaque server-signed token
+      sessionStorage.setItem(TOKEN_KEY, data.token);
       failedAttempts = 0;
+      document.getElementById('login-pass').value = '';
       btn.textContent = '✓ Access Granted';
       btn.style.background = 'linear-gradient(135deg,#10B981,#059669)';
       gsap.to('#login-screen', {
         opacity: 0, scale: 1.04, duration: 0.5, ease: 'power3.in',
         onComplete: showDashboard
       });
-    } else {
-      // FAIL
-      failedAttempts++;
-      sessionStorage.setItem('cc_attempts', failedAttempts);
-
-      // Shake animation
-      box.classList.remove('shake');
-      void box.offsetWidth;
-      box.classList.add('shake');
-
-      // Highlight inputs red
-      document.getElementById('login-user').classList.add('error');
-      document.getElementById('login-pass').classList.add('error');
-      document.getElementById('login-pass').value = '';
-      setTimeout(() => {
-        document.getElementById('login-user').classList.remove('error');
-        document.getElementById('login-pass').classList.remove('error');
-      }, 1200);
-
-      if (failedAttempts >= MAX_ATTEMPTS) {
-        triggerLock();
-      } else {
-        const left = MAX_ATTEMPTS - failedAttempts;
-        errEl.classList.add('show');
-        document.getElementById('login-attempts').style.display = 'block';
-        document.getElementById('attempts-left').textContent = left;
-      }
+      return;
     }
-  }, 600);
+
+    if (resp.status === 429) { triggerLock(); return; }
+    if (resp.status === 503) {
+      toast('Admin login is not configured on the server.', 'error');
+      return;
+    }
+    loginFail(box, errEl);
+  } catch(e) {
+    btn.textContent = 'Sign In →';
+    btn.classList.remove('loading');
+    toast('Login service unavailable. Try again shortly.', 'error');
+  }
+}
+
+function loginFail(box, errEl) {
+  failedAttempts++;
+  // Shake animation
+  box.classList.remove('shake');
+  void box.offsetWidth;
+  box.classList.add('shake');
+  document.getElementById('login-user').classList.add('error');
+  document.getElementById('login-pass').classList.add('error');
+  document.getElementById('login-pass').value = '';
+  setTimeout(() => {
+    document.getElementById('login-user').classList.remove('error');
+    document.getElementById('login-pass').classList.remove('error');
+  }, 1200);
+  if (failedAttempts >= MAX_ATTEMPTS) {
+    triggerLock();
+  } else {
+    errEl.classList.add('show');
+    document.getElementById('login-attempts').style.display = 'block';
+    document.getElementById('attempts-left').textContent = MAX_ATTEMPTS - failedAttempts;
+  }
 }
 
 function triggerLock() {
@@ -1050,7 +1186,6 @@ function triggerLock() {
       clearInterval(lockInterval);
       isLocked = false;
       failedAttempts = 0;
-      sessionStorage.setItem('cc_attempts', '0');
       document.getElementById('login-btn').disabled = false;
       document.getElementById('login-btn').style.opacity = '1';
       document.getElementById('login-locked').classList.remove('show');
@@ -1061,9 +1196,11 @@ function triggerLock() {
   }, 1000);
 }
 
-function showDashboard(animate = true) {
+async function showDashboard(animate = true) {
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('dashboard-wrap').classList.add('visible');
+  await loadLiveData();
+  renderDashboard();
   if (animate) {
     gsap.from('#dashboard-wrap', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
   }
@@ -1083,7 +1220,8 @@ function togglePass() {
 
 // Logout function (can call from anywhere)
 function adminLogout() {
-  sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem('cc_admin_auth'); // legacy flag — grants nothing
   sessionStorage.removeItem('cc_attempts');
   document.getElementById('dashboard-wrap').classList.remove('visible');
   document.getElementById('login-screen').classList.remove('hidden');

@@ -1,85 +1,69 @@
 // api/send-whatsapp.js
-// Vercel Serverless Function — sends WhatsApp delivery message
-// Uses Twilio WhatsApp API (easy setup) or Meta Cloud API
+// Vercel Serverless Function — sends WhatsApp delivery message.
+// ADMIN ONLY: requires a valid admin session token. Message is templated
+// server-side; callers supply data fields, never free-form message text.
+'use strict';
+
+const lib = require('./_lib');
+const wa = require('./_wa');
+
+function digits(v) {
+  return wa.digits(v);
+}
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
+  lib.setCors(res, req);
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST') return lib.fail(res, 405, 'Method not allowed.');
 
-  const { to, order_id, customer_name, template_name, site_url } = req.body;
+  // ── Auth first: admin session required ──
+  if (!lib.requireAdmin(req, res)) return;
 
-  if (!to || !order_id) {
-    return res.status(400).json({ error: 'Missing required fields' });
-  }
+  // Rate limit: 10 sends / IP / minute (paid endpoint)
+  if (!await lib.enforceRateLimit(req, res, 'send-whatsapp', 10, 60 * 1000)) return;
 
-  const message = `🎉 Hello ${customer_name}!\n\nYour CelebrationCraft website is ready! 🎊\n\n📋 Order: ${order_id}\n🎨 Template: ${template_name}\n\n🌐 View your site:\n${site_url}\n\n— CelebrationCraft Team 💙\ncelebrationcraft.in`;
+  try {
+    const body = req.body || {};
+    const { to, order_id, customer_name, template_name, site_url } = body;
 
-  // ── OPTION A: Twilio WhatsApp API ──
-  // Easy to set up, ₹2-5 per message
-  if (process.env.TWILIO_ACCOUNT_SID) {
-    try {
-      const accountSid = process.env.TWILIO_ACCOUNT_SID;
-      const authToken  = process.env.TWILIO_AUTH_TOKEN;
-      const fromNumber = process.env.TWILIO_WHATSAPP_FROM; // 'whatsapp:+14155238886'
-
-      const response = await fetch(
-        `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64'),
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: new URLSearchParams({
-            From: fromNumber,
-            To:   `whatsapp:+${to.replace(/\D/g,'')}`,
-            Body: message,
-          }),
-        }
-      );
-
-      if (response.ok) {
-        return res.status(200).json({ sent: true, provider: 'twilio' });
-      }
-    } catch (err) {
-      console.error('Twilio error:', err);
+    // ── Input schema validation ──
+    const toDigits = digits(to);
+    if (!/^\d{10,15}$/.test(toDigits)) {
+      return lib.fail(res, 400, 'Invalid destination number.');
     }
-  }
-
-  // ── OPTION B: Meta Cloud API (WhatsApp Business) ──
-  // Free 1000 messages/month
-  if (process.env.META_WA_TOKEN) {
-    try {
-      const response = await fetch(
-        `https://graph.facebook.com/v19.0/${process.env.META_PHONE_NUMBER_ID}/messages`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${process.env.META_WA_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            messaging_product: 'whatsapp',
-            to: to.replace(/\D/g,''),
-            type: 'text',
-            text: { body: message },
-          }),
-        }
-      );
-
-      if (response.ok) {
-        return res.status(200).json({ sent: true, provider: 'meta' });
-      }
-    } catch (err) {
-      console.error('Meta WA error:', err);
+    if (!lib.isStr(order_id, 64)) return lib.fail(res, 400, 'Invalid order reference.');
+    if (customer_name !== undefined && !lib.isStr(customer_name, 120)) {
+      return lib.fail(res, 400, 'Invalid customer name.');
     }
-  }
+    if (template_name !== undefined && !lib.isStr(template_name, 120)) {
+      return lib.fail(res, 400, 'Invalid template name.');
+    }
+    if (site_url !== undefined && !lib.isStr(site_url, 300)) {
+      return lib.fail(res, 400, 'Invalid site URL.');
+    }
+    // site_url must be our own domain when provided (no open-redirect/payload links)
+    if (site_url && !/^https:\/\/celebrationcraft\.in\/[\w\-/?=&%.]*$/.test(site_url)) {
+      return lib.fail(res, 400, 'Invalid site URL.');
+    }
 
-  // ── FALLBACK: wa.me link (manual) ──
-  const waUrl = `https://wa.me/${to.replace(/\D/g,'')}?text=${encodeURIComponent(message)}`;
-  return res.status(200).json({ sent: false, fallback_url: waUrl, message: 'No WA provider configured — use fallback URL' });
+    // ── Server-side templated message (no caller-controlled free text) ──
+    // site_url is optional and must be a verified published link; never guess one.
+    const message = wa.buildMessage({
+      customerName: customer_name, templateName: template_name,
+      orderId: order_id, siteUrl: site_url || '',
+    });
+
+    // Single-provider attempt (shared sender): Twilio -> Meta -> mock ->
+    // manual fallback. No cross-provider fallthrough on failure, so a lost
+    // response can never double-send the customer two messages.
+    const result = await wa.sendViaProviders(toDigits, message);
+    if (result.ok) return res.status(200).json({ sent: true, provider: result.provider });
+    if (result.fallbackUrl) {
+      return res.status(200).json({ sent: false, fallback_url: result.fallbackUrl, message: 'No WA provider configured — use fallback URL' });
+    }
+    console.error('[api] WhatsApp send failed:', result.provider, result.error);
+    return res.status(502).json({ sent: false, error: 'Message could not be delivered. Please try again.' });
+  } catch (err) {
+    return lib.serverError(res, err, 'Message send failed. Please try again.');
+  }
 };

@@ -389,12 +389,13 @@ function openMessage(){
 // DYNAMIC GALLERY with slight random rotation (polaroid effect)
 (function(){
   const grid=document.getElementById('gallery-grid');
+  const PHOTO_URLS=(function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e){}return [];})();
   const icons=['🥂','💍','🌹','💏','🎵','🌅','🏠','✈️','🌊','🎂','🌙','☕','📸','🎭','🌺','💌','🤝','🌟','💫','🎁','🌈','🕯️','🎷','🌸','🍷','🏔️','🌻','💎','🌙','⭐'];
   const labels=['Chapter One','Date Night','The Ring','Together','Our Song','Morning Light','Home','Adventure','Escape','Milestones','Midnight','Coffee Hours','Candid','Special Night','In Bloom','Love Notes','Hand in Hand','Shining','Pure Magic','Surprise','After Rain','Candlelight','Jazz Night','Blossom','Toast','The Mountains','Sunflower','Precious','Moonlit','Always'];
   for(let i=0;i<PHOTO_COUNT;i++){
     const rot=(Math.random()*4-2).toFixed(1);
     const t=document.createElement('div');t.className='g-tile';t.style.setProperty('--rot',rot+'deg');
-    t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span>`;
+    if(PHOTO_URLS[i]){var pim=document.createElement('img');pim.src=PHOTO_URLS[i];pim.alt='Memory '+(i+1);pim.loading='lazy';t.appendChild(pim);}else{t.innerHTML=`<span class="g-num">${String(i+1).padStart(2,'0')}</span><span class="g-icon">${icons[i%icons.length]}</span><span class="g-label">${labels[i%labels.length]}</span>`;}
     t.addEventListener('mouseenter',()=>{cur.style.transform='translate(-50%,-50%) scale(2.2)';curR.style.borderColor='rgba(245,158,11,.9)';});
     t.addEventListener('mouseleave',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';curR.style.borderColor='rgba(245,158,11,.4)';});
     grid.appendChild(t);

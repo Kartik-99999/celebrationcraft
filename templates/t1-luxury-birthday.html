@@ -110,7 +110,7 @@ footer small a{color:var(--accent);text-decoration:none;}
   <div class="hero-ring" style="width:750px;height:750px;--spd:50s;animation-direction:reverse;"></div>
 
   <p class="hero-eyebrow z" id="h-ey"><span></span>A Celebration<span></span></p>
-  <div class="hero-num z" id="h-num">21<div class="hero-num-ghost">21</div></div>
+  <div class="hero-num z" id="h-num">{{AGE}}<div class="hero-num-ghost">{{AGE}}</div></div>
   <h1 class="hero-name z" id="h-name">{{NAME}}</h1>
   <p class="hero-tag z" id="h-tag">{{TAGLINE}}</p>
   <div class="hero-badge z" id="h-badge"><span class="badge-dot"></span>{{OCCASION}}</div>
@@ -140,7 +140,7 @@ footer small a{color:var(--accent);text-decoration:none;}
 <!-- GALLERY -->
 <section id="gallery" class="z">
   <div class="inner">
-    <span class="tag rv">21 Memories</span>
+    <span class="tag rv">{{PHOTO_COUNT}} Memories</span>
     <h2 class="rv" style="font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3.5rem);font-weight:300;color:var(--cream);margin-bottom:2.5rem;">A life in <em style="font-style:italic;color:var(--muted)">moments</em></h2>
     <div class="ph-grid">{{PHOTO_GRID}}</div>
   </div>

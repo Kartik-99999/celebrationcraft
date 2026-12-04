@@ -622,7 +622,7 @@
         const NAME = "{{NAME}}";
         const MESSAGE = "{{MESSAGE}}";
         const PHOTO_COUNT = parseInt("{{PHOTO_COUNT}}") || 12;
-        const PHOTO_URLS = "{{PHOTO_URLS}}".split(",").map(u => u.trim()).filter(Boolean);
+        const PHOTO_URLS = (function(){try{var a=JSON.parse('{{PHOTOS_JSON}}');if(Array.isArray(a))return a.filter(Boolean).slice(0,30);}catch(e){}try{return '{{PHOTO_URLS}}'.split(',').map(function(u){return u.trim();}).filter(function(u){return u&&u.indexOf('{{')===-1;});}catch(e2){return [];}})();
         const ACCENT_COLOR = "#34D399";
         const icons = ["🌿", "🌸", "🦋", "🌺", "🍃", "🌻", "🌹", "🌼", "🌱", "✨"];
         const labels = ["Growth", "Beauty", "Flight", "Passion", "Spirit", "Light", "Love", "Joy", "New Beginnings", "Magic"];
