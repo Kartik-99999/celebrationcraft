@@ -641,8 +641,26 @@ const TMPL_STATS=[
 ];
 
 function getAllOrders(){
+  if(LIVE.on) return LIVE.orders;
   const stored=JSON.parse(localStorage.getItem('cc_orders')||'[]');
   return [...stored,...BASE_ORDERS];
+}
+
+// ── LIVE DATA (database-backed; falls back to labelled demo data) ──
+const LIVE={on:false,summary:null,orders:[],deliveries:[]};
+function liveBadge(){return LIVE.on?'● Live database':'● Demo data (local)';}
+async function loadLiveData(){
+  try{
+    const t=sessionStorage.getItem(TOKEN_KEY)||'';
+    const s=await fetch('/api/admin-data?section=summary',{headers:{Authorization:'Bearer '+t}});
+    if(!s.ok){LIVE.on=false;return;}
+    LIVE.summary=await s.json().then(j=>j.data);
+    const o=await fetch('/api/admin-data?section=orders&per=100',{headers:{Authorization:'Bearer '+t}});
+    if(o.ok){LIVE.orders=(await o.json()).data.rows;}
+    const d=await fetch('/api/admin-data?section=deliveries&per=100',{headers:{Authorization:'Bearer '+t}});
+    if(d.ok){LIVE.deliveries=(await d.json()).data.rows;}
+    LIVE.on=true;
+  }catch(e){LIVE.on=false;}
 }
 
 let activeFilter='all';
@@ -668,15 +686,16 @@ function renderDashboard(){
   const orders=getAllOrders();
   const today=new Date().toISOString().slice(0,10);
   const todayOrders=orders.filter(o=>o.date&&o.date.startsWith(today));
-  const rev=orders.reduce((s,o)=>s+(o.amount||0),0);
-  const todayRev=todayOrders.reduce((s,o)=>s+(o.amount||0),0);
+  const paidOnly=o=>o.status==='paid'||o.status==='delivered';
+  const rev=(LIVE.on&&LIVE.summary)?LIVE.summary.revenue:orders.filter(paidOnly).reduce((s,o)=>s+(o.amount||0),0);
+  const todayRev=(LIVE.on&&LIVE.summary)?LIVE.summary.todayRevenue:todayOrders.filter(paidOnly).reduce((s,o)=>s+(o.amount||0),0);
   const pending=orders.filter(o=>o.status==='paid').length;
   const delivered=orders.filter(o=>o.status==='delivered').length;
 
   // Update sidebar badges
   document.getElementById('sb-orders-count').textContent=orders.length;
   document.getElementById('sb-wa-count').textContent=pending;
-  document.getElementById('dash-sub').textContent=`${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${todayOrders.length} orders today`;
+  document.getElementById('dash-sub').textContent=`${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${todayOrders.length} orders today · ${liveBadge()}`;
 
   // Stat cards
   const statsData=[
@@ -699,7 +718,7 @@ function renderDashboard(){
     {val:delivered,lbl:'Sites Delivered',icon:'<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>',bg:'rgba(59,130,246,.1)',brd:'rgba(59,130,246,.2)',c:'var(--blue-b)'},
     {val:orders.filter(o=>o.status==='delivered').length,lbl:'WhatsApp Sent',icon:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',bg:'rgba(37,211,102,.1)',brd:'rgba(37,211,102,.2)',c:'#25D366'},
     {val:new Set(orders.map(o=>o.whatsapp)).size,lbl:'Unique Customers',icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',bg:'rgba(139,92,246,.1)',brd:'rgba(139,92,246,.2)',c:'#A78BFA'},
-    {val:'5.0 ★',lbl:'Avg. Rating',icon:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',bg:'rgba(245,158,11,.1)',brd:'rgba(245,158,11,.2)',c:'var(--gold-b)'},
+    {val:'—',lbl:'Avg. Rating (no ratings yet)',icon:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',bg:'rgba(245,158,11,.1)',brd:'rgba(245,158,11,.2)',c:'var(--gold-b)'},
   ];
   metrics.forEach(m=>{
     const d=document.createElement('div');d.className='metric-card';
@@ -707,8 +726,9 @@ function renderDashboard(){
     mr.appendChild(d);
   });
 
-  renderBarChart('bar-chart',CHART_7,'day');
-  const total7=CHART_7.reduce((s,d)=>s+d.rev,0);
+  const chart7=(LIVE.on&&LIVE.summary)?LIVE.summary.series7:CHART_7;
+  renderBarChart('bar-chart',chart7,'day');
+  const total7=chart7.reduce((s,d)=>s+d.rev,0);
   document.getElementById('chart-7d').textContent='₹'+total7.toLocaleString();
   renderTmplList('tmpl-list',4);
   renderOrderRows('recent-orders-list',orders.slice(0,5));
@@ -728,8 +748,9 @@ function renderBarChart(containerId,data,key){
 
 function renderTmplList(id,limit){
   const el=document.getElementById(id);if(!el)return;el.innerHTML='';
-  const max=TMPL_STATS[0].orders;
-  TMPL_STATS.slice(0,limit).forEach((t,i)=>{
+  const stats=(LIVE.on&&LIVE.summary&&LIVE.summary.templates.length)?LIVE.summary.templates:TMPL_STATS;
+  const max=Math.max(...stats.map(t=>t.orders),1);
+  stats.slice(0,limit).forEach((t,i)=>{
     const pct=Math.round((t.orders/max)*100);
     const row=document.createElement('div');row.className='tmpl-row';
     row.innerHTML=`<span class="tmpl-name">${t.name}</span><div class="tmpl-bar-wrap"><div class="tmpl-bar-fill" style="width:0%;background:${t.color}" data-w="${pct}"></div></div><span class="tmpl-count">${t.orders}</span>`;
@@ -785,6 +806,7 @@ function filterOrders(){searchTerm=document.getElementById('search-input').value
 
 // ── WHATSAPP ──
 function renderWA(){
+  if(LIVE.on){renderWALive();return;}
   const orders=getAllOrders();
   const sent=orders.filter(o=>o.status==='delivered').length;
   const pending=orders.filter(o=>o.status==='paid').length;
@@ -813,6 +835,29 @@ function renderWA(){
   });
 }
 
+function renderWALive(){
+  const rows=LIVE.deliveries;
+  const sent=rows.filter(d=>d.status==='sent'||d.status==='delivered').length;
+  const pending=rows.filter(d=>d.status==='queued'||d.status==='sending').length;
+  document.getElementById('wa-sent').textContent=sent;
+  document.getElementById('wa-pending-count').textContent=pending;
+  document.getElementById('wa-rate').textContent=Math.round((sent/Math.max(rows.length,1))*100)+'%';
+  const list=document.getElementById('wa-full-list');list.innerHTML='';
+  if(rows.length===0){list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--muted2);font-size:.82rem;">No deliveries yet</div>';return;}
+  rows.forEach(d=>{
+    const ok=d.status==='sent'||d.status==='delivered';
+    const lbl=d.provider==='mock'?'Sent (test mode)':d.status.replace(/_/g,' ');
+    const item=document.createElement('div');item.className='wa-item';
+    item.innerHTML=`<div class="wa-av" style="background:linear-gradient(135deg,#3B82F6,#8B5CF6)">WA</div>
+      <div class="wa-info"><div class="wa-name">${esc(d.order_id)}</div>
+      <div class="wa-num">${esc(d.recipient)}</div>
+      <div class="wa-template">attempts: ${esc(d.attempts)} · ${esc(d.provider||'—')}${d.last_error?' · '+esc(d.last_error):''}</div></div>
+      <div class="wa-status-col"><div class="ws-dot" style="background:${ok?'var(--green-b)':'var(--gold-b)'}"></div>
+      <span class="ws-lbl" style="font-size:.68rem;color:${ok?'var(--green-b)':'var(--gold-b)'}">${esc(lbl)}</span></div>`;
+    list.appendChild(item);
+  });
+}
+
 function sendAllPending(){
   const orders=getAllOrders().filter(o=>o.status==='paid');
   if(orders.length===0){toast('No pending orders!','info');return;}
@@ -822,8 +867,8 @@ function sendAllPending(){
 
 // ── REVENUE ──
 function renderRevenue(){
-  const orders=getAllOrders();
-  const rev=orders.reduce((s,o)=>s+(o.amount||0),0);
+  const orders=getAllOrders().filter(o=>o.status==='paid'||o.status==='delivered');
+  const rev=(LIVE.on&&LIVE.summary)?LIVE.summary.revenue:orders.reduce((s,o)=>s+(o.amount||0),0);
   const avg=orders.length?Math.round(rev/orders.length):0;
   const custom=orders.filter(o=>o.amount===500).reduce((s,o)=>s+o.amount,0);
   const todayRev=orders.filter(o=>o.date&&o.date.startsWith(new Date().toISOString().slice(0,10))).reduce((s,o)=>s+(o.amount||0),0);
@@ -837,8 +882,9 @@ function renderRevenue(){
 // ── TEMPLATES ──
 function renderTemplates(){
   const el=document.getElementById('all-tmpl-list');el.innerHTML='';
-  const max=TMPL_STATS[0].orders;
-  TMPL_STATS.forEach((t,i)=>{
+  const stats=(LIVE.on&&LIVE.summary&&LIVE.summary.templates.length)?LIVE.summary.templates:TMPL_STATS;
+  const max=Math.max(...stats.map(t=>t.orders),1);
+  stats.forEach((t,i)=>{
     const pct=Math.round((t.orders/max)*100);
     const row=document.createElement('div');
     row.style.cssText='display:flex;align-items:center;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--border);';
@@ -967,6 +1013,7 @@ function regenOrder(id){
 }
 
 function markDelivered(id){
+  if(LIVE.on){toast('Live orders update via real delivery events','info');return;}
   const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
   const idx=orders.findIndex(o=>o.id===id);
   if(idx>=0){orders[idx].status='delivered';localStorage.setItem('cc_orders',JSON.stringify(orders));}
@@ -974,6 +1021,7 @@ function markDelivered(id){
 }
 
 function deleteOrder(id){
+  if(LIVE.on){toast('Live orders cannot be deleted from the dashboard','info');return;}
   const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');
   const filtered=orders.filter(o=>o.id!==id);
   localStorage.setItem('cc_orders',JSON.stringify(filtered));
@@ -983,7 +1031,7 @@ function deleteOrder(id){
 function closeModal(){document.getElementById('order-modal').classList.remove('open');}
 document.getElementById('order-modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
-function refreshAll(){renderDashboard();toast('✓ Refreshed','success');}
+async function refreshAll(){await loadLiveData();renderDashboard();toast(LIVE.on?'✓ Live data refreshed':'✓ Refreshed (demo data)','success');}
 
 function copyTemplate(){
   const txt=`🎉 Hi {CustomerName}!\n\nYour CelebrationCraft website is ready! 🎊\n\nClick to view: https://celebrationcraft.in/site/{OrderID}\n\nThank you for celebrating with us! 💙\n— CelebrationCraft Team`;
@@ -1147,9 +1195,11 @@ function triggerLock() {
   }, 1000);
 }
 
-function showDashboard(animate = true) {
+async function showDashboard(animate = true) {
   document.getElementById('login-screen').classList.add('hidden');
   document.getElementById('dashboard-wrap').classList.add('visible');
+  await loadLiveData();
+  renderDashboard();
   if (animate) {
     gsap.from('#dashboard-wrap', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
   }
