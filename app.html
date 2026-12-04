@@ -448,11 +448,11 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
       <button class="btn-s" onclick="scrollTo('#price-sec')">Custom Design — ₹500</button>
     </div>
     <div class="hero-stats">
-      <div><div class="stat-num">25+</div><div class="stat-label">Templates</div></div>
+      <div><div class="stat-num">28</div><div class="stat-label">Templates</div></div>
       <div class="stat-div"></div>
       <div><div class="stat-num">₹100</div><div class="stat-label">Starting</div></div>
       <div class="stat-div"></div>
-      <div><div class="stat-num">2 min</div><div class="stat-label">Delivery</div></div>
+      <div><div class="stat-num">Instant</div><div class="stat-label">Download</div></div>
       <div class="stat-div"></div>
       <div><div class="stat-num">100%</div><div class="stat-label">Personalised</div></div>
     </div>
@@ -518,7 +518,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
   <!-- TEMPLATES -->
   <section id="tmpl-sec" class="z">
     <div class="inner">
-      <span class="section-tag reveal">25 Templates</span>
+      <span class="section-tag reveal">28 Templates</span>
       <h2 class="section-h2 reveal">Find your <em>perfect</em> style</h2>
       <p class="section-sub reveal">Every template is fully personalised with your photos, names & messages.</p>
       <div class="filter-row reveal">
@@ -1273,7 +1273,7 @@ function renderWAList(orders){
 }
 
 function sendWA(id,name,number){
-  const msg=encodeURIComponent(`🎉 Hi ${name}! Your CelebrationCraft website is ready!\n\nClick to view: https://celebrationcraft.in/site/${id}\n\nThank you for ordering with CelebrationCraft! 💙`);
+  const msg=encodeURIComponent(`🎉 Hi ${name}! Your CelebrationCraft website is ready!\n\nOpen your published link from the generator page to view it.\n\nThank you for ordering with CelebrationCraft! 💙`);
   window.open(`https://wa.me/${number.replace(/\D/g,'')}?text=${msg}`,'_blank');
   // Update status
   const orders=JSON.parse(localStorage.getItem('cc_orders')||'[]');

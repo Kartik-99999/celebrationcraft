@@ -10,6 +10,7 @@
 const crypto = require('crypto');
 const lib = require('./_lib');
 const store = require('./_orders');
+const db = require('./_db');
 // NOTE: razorpay is required lazily inside the handler so input validation
 // and price rejection paths never depend on the SDK being loaded.
 
@@ -56,21 +57,38 @@ module.exports = async function handler(req, res) {
     if (base === null) {
       return lib.fail(res, 400, 'Unknown template. Please pick a valid template.');
     }
-    const d = lib.discountFor(coupon, base);
-    if (d.error) return lib.fail(res, 400, d.error);
-    const finalAmount = base - d.discount;
 
-    // If client sent an expected total, it must match the server computation.
-    if (amount_expected !== undefined && Number(amount_expected) !== finalAmount) {
-      return lib.fail(res, 400, 'Price mismatch. Please refresh and try again.');
-    }
-
-    // ── Duplicate prevention: same idempotency key → same stored response ──
+    // ── Duplicate prevention FIRST: replays return the stored response
+    // without re-claiming (and burning) a limited coupon use ──
     if (idemKey) {
       const prior = await store.findByIdempotencyKey(idemKey);
       if (prior && prior.response) {
         return res.status(200).json({ ...prior.response, deduplicated: true });
       }
+    }
+
+    // ── Coupon: Postgres claim when available (atomic active/expiry/limit
+    // enforcement), else the static dev table. A lost insert race can burn
+    // one spare use; size single-use limits with headroom (documented). ──
+    let d;
+    if (coupon && db.dbEnabled()) {
+      let claimed;
+      try {
+        claimed = await db.claimCoupon(coupon);
+      } catch (err) {
+        return lib.serverError(res, err, 'Coupon check failed. Please try again.');
+      }
+      if (!claimed.ok) return lib.fail(res, 400, claimed.error);
+      d = db.discountFromCoupon(claimed.coupon, base);
+    } else {
+      d = lib.discountFor(coupon, base);
+      if (d.error) return lib.fail(res, 400, d.error);
+    }
+    const finalAmount = base - d.discount;
+
+    // If client sent an expected total, it must match the server computation.
+    if (amount_expected !== undefined && Number(amount_expected) !== finalAmount) {
+      return lib.fail(res, 400, 'Price mismatch. Please refresh and try again.');
     }
 
     const safeName = lib.isStr(name, 120) ? name : '';

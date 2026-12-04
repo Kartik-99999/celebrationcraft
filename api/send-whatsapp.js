@@ -47,10 +47,10 @@ module.exports = async function handler(req, res) {
     }
 
     // ── Server-side templated message (no caller-controlled free text) ──
-    const safeUrl = site_url || `https://celebrationcraft.in/site/${encodeURIComponent(order_id)}`;
+    // site_url is optional and must be a verified published link; never guess one.
     const message = wa.buildMessage({
       customerName: customer_name, templateName: template_name,
-      orderId: order_id, siteUrl: safeUrl,
+      orderId: order_id, siteUrl: site_url || '',
     });
 
     // Single-provider attempt (shared sender): Twilio -> Meta -> mock ->

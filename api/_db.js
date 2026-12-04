@@ -337,6 +337,38 @@ async function pgClaimEvent(eventId) {
   }
 }
 
+// Claim a coupon atomically (active + unexpired + under limit, else error).
+// Returns { ok:true, coupon:{code,kind,value,max} } or { ok:false, error }.
+async function claimCoupon(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c) return { ok: true, coupon: null };
+  try {
+    const { data } = await reqJson('POST', '/rest/v1/rpc/claim_coupon', {
+      body: { p_code: c },
+    });
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row || !row.code) return { ok: false, error: 'Invalid coupon code' };
+    return {
+      ok: true,
+      coupon: { code: row.code, kind: row.kind, value: Number(row.value), max: row.max_discount_inr === null ? null : Number(row.max_discount_inr) },
+    };
+  } catch (err) {
+    const body = String((err && err.body) || '');
+    if (body.includes('coupon unavailable')) {
+      return { ok: false, error: 'This coupon is expired, exhausted, or invalid.' };
+    }
+    throw err;
+  }
+}
+
+function discountFromCoupon(coupon, base) {
+  if (!coupon) return { code: '', discount: 0 };
+  const disc = coupon.kind === 'percent'
+    ? Math.min(Math.round((base * coupon.value) / 100), coupon.max === null || coupon.max === undefined ? 9999 : coupon.max)
+    : Math.min(coupon.value, base);
+  return { code: coupon.code, discount: disc };
+}
+
 // ── Audit log ────────────────────────────────────────────────────────
 async function audit(actor, action, entity, entityId, meta, ip) {
   if (!dbEnabled()) return;
@@ -436,4 +468,5 @@ module.exports = {
   storageUpload, storagePublicUrl, storageSign, storageRemove, delEq,
   pgFindById, pgFindByRzpOrderId, pgFindByPaymentId, pgFindByIdempotencyKey,
   pgCreate, pgUpdate, pgClaimPaymentId, pgEventSeen, pgMarkEventSeen, pgClaimEvent,
+  claimCoupon, discountFromCoupon,
 };

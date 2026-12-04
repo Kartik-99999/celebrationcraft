@@ -475,7 +475,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
         <div style="background:rgba(37,211,102,.04);border:1px solid rgba(37,211,102,.15);border-radius:var(--r);padding:1rem;font-size:.8rem;color:var(--muted);line-height:1.75;">
           🎉 Hi <span style="color:var(--green-b)">{CustomerName}</span>!<br><br>
           Your CelebrationCraft website is ready! 🎊<br><br>
-          Click to view: <span style="color:var(--blue-b)">https://celebrationcraft.in/site/{OrderID}</span><br><br>
+          Open your published link from the generator page to view it.<br><br>
           Thank you for celebrating with us! 💙<br>
           — CelebrationCraft Team
         </div>
@@ -954,7 +954,7 @@ async function sendWA(id,name,number,silent=false){
       body: JSON.stringify({
         to: number, order_id: id || 'preview',
         customer_name: name, template_name: o ? (o.templateName || o.template) : '',
-        site_url: `https://celebrationcraft.in/site/${id || 'preview'}`,
+        // No site_url: only verified published links are ever sent (no guessing).
       }),
     });
     const data = await resp.json().catch(()=>({}));
@@ -968,7 +968,7 @@ async function sendWA(id,name,number,silent=false){
     else throw new Error('api-fallback');
   } catch(e){
     // Manual fallback: wa.me link composed locally
-    const msg=encodeURIComponent(`Hi ${name}!\n\nYour CelebrationCraft website is ready!\n\nClick to view: https://celebrationcraft.in/site/${id||'preview'}\n\nThank you for celebrating with us!\n— CelebrationCraft Team`);
+    const msg=encodeURIComponent(`Hi ${name}!\n\nYour CelebrationCraft website is ready!\n\nOpen your published link from the generator page to view it.\n\nThank you for celebrating with us!\n— CelebrationCraft Team`);
     window.open(`https://wa.me/${(number||'').replace(/\D/g,'')}?text=${msg}`,'_blank');
   }
   markDeliveredSilent(id);
@@ -1035,7 +1035,7 @@ document.getElementById('order-modal').addEventListener('click',function(e){if(e
 async function refreshAll(){await loadLiveData();renderDashboard();toast(LIVE.on?'✓ Live data refreshed':'✓ Refreshed (demo data)','success');}
 
 function copyTemplate(){
-  const txt=`🎉 Hi {CustomerName}!\n\nYour CelebrationCraft website is ready! 🎊\n\nClick to view: https://celebrationcraft.in/site/{OrderID}\n\nThank you for celebrating with us! 💙\n— CelebrationCraft Team`;
+  const txt=`🎉 Hi {CustomerName}!\n\nYour CelebrationCraft website is ready! 🎊\n\nOpen your published link from the generator page to view it.\n\nThank you for celebrating with us! 💙\n— CelebrationCraft Team`;
   navigator.clipboard.writeText(txt).then(()=>toast('✓ Template copied!','success'));
 }
 

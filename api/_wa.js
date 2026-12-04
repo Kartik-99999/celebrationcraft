@@ -22,9 +22,12 @@ function buildMessage({ customerName, templateName, orderId, siteUrl }) {
   const tmpl = String(templateName || 'your celebration site').slice(0, 120);
   const order = String(orderId || '').slice(0, 64);
   const url = String(siteUrl || '').slice(0, 300);
+  // Never fabricate a link: when no verified published URL is supplied, say
+  // where to find it instead of guessing /site/<order-id> (real ids differ).
+  const linkBlock = url ? `View your site:\n${url}\n\n` : `Open your published link from the generator page to view it.\n\n`;
   return (
     `Hello ${name}!\n\nYour CelebrationCraft website is ready!\n\n` +
-    `Order: ${order}\nTemplate: ${tmpl}\n\nView your site:\n${url}\n\n` +
+    `Order: ${order}\nTemplate: ${tmpl}\n\n${linkBlock}` +
     `— CelebrationCraft Team\ncelebrationcraft.in`
   );
 }
