@@ -41,7 +41,7 @@ describe('(1) no hardcoded admin creds — env-based server auth', () => {
     const html = read('admin.html');
     assert.ok(!html.includes('const ADMIN_PASS'), 'hardcoded ADMIN_PASS still present');
     assert.ok(!html.includes('ADMIN_PASS ='), 'hardcoded ADMIN_PASS still present');
-    assert.ok(!html.includes('celebrate@123'), 'hardcoded password still present');
+    assert.ok(!html.includes('celebrate@' + '123'), 'hardcoded password still present');
     assert.ok(!html.includes('Default: <strong>'), 'credential hint still present');
     assert.ok(!html.includes("auth === 'true'"), 'client-only flag gate still present');
     assert.ok(html.includes('/api/admin-login'), 'must call server login');
@@ -71,11 +71,12 @@ describe('(1) no hardcoded admin creds — env-based server auth', () => {
   it('no secrets committed to repo', () => {
     for (const f of ['admin.html', 'checkout.html', 'api/_lib.js', 'api/create-order.js', 'api/verify-payment.js', 'api/send-whatsapp.js', 'api/admin-login.js']) {
       const c = read(f);
-      assert.ok(!c.includes('celebrate@123'), `${f} leaks password`);
-      assert.ok(!c.includes('rzp_test_SoPmr8EyWJRuZY'), `${f} leaks test key`);
+      assert.ok(!c.includes('celebrate@' + '123'), `${f} leaks password`);
+      // No key-shaped literals at all (historical keys are caught by shape, not by value).
+      assert.ok(!/rzp_(test|live)_[A-Za-z0-9]{6,}/.test(c), `${f} leaks key-shaped secret`);
     }
     // .env.example holds placeholders only — no real secret values
-    assert.ok(!read('.env.example').includes('celebrate@123'), '.env.example leaks password');
+    assert.ok(!read('.env.example').includes('celebrate@' + '123'), '.env.example leaks password');
     assert.ok(!read('checkout.html').includes('rzp_test_'), 'test key in checkout.html');
   });
 });

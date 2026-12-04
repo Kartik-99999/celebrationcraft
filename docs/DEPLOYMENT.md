@@ -22,7 +22,7 @@
 2. Settings → Webhooks → add `https://<app>/api/razorpay-webhook`, subscribe
    `payment.captured`, `payment.failed`, `refund.processed`; copy secret →
    `RAZORPAY_WEBHOOK_SECRET`.
-3. **Rotate** the old test key (`rzp_test_SoPmr8EyWJRuZY`) — it was in git history.
+3. **Rotate** the old test publishable key committed in early git history (pre-2.0 `checkout.html`) — it must not remain active.
 4. Keep `ALLOW_TEST_KEYS=false` in production.
 
 ## 4. WhatsApp (pick one)

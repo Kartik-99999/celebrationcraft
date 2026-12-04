@@ -530,6 +530,11 @@ describe('payment frontend: no simulated success, server-gated', () => {
     assert.ok(env.includes('RAZORPAY_WEBHOOK_SECRET=whsec_'), '.env.example missing webhook secret');
     assert.ok(env.includes('ENTITLEMENT_SECRET='), '.env.example missing entitlement secret');
     assert.ok(env.includes('UPSTASH_REDIS_REST_URL='), '.env.example missing upstash config');
-    assert.ok(!env.includes('rzp_test_SoPmr8EyWJRuZY'), '.env.example leaks real key');
+    // Placeholders only: any key-shaped line must carry the XXX placeholder marker.
+    for (const line of env.split('\n')) {
+      if (/rzp_(test|live)_[A-Za-z0-9]{6,}/.test(line)) {
+        assert.ok(line.includes('XXX'), `.env.example leaks real key: ${line.slice(0, 40)}`);
+      }
+    }
   });
 });
