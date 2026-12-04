@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'eng/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: |
+          for f in api/*.js tests/*.test.js assets/*.js; do
+            node --check "$f" || exit 1
+          done
+      - name: Validate vercel.json
+        run: node -e "JSON.parse(require('fs').readFileSync('vercel.json','utf8')); console.log('vercel.json OK')"
+      - name: Secret scan (no real credentials in tree)
+        run: |
+          ! grep -rn --exclude-dir=.git --exclude='*.md' -E "rzp_(test|live)_[A-Za-z0-9]{6,}|BEGIN (RSA )?PRIVATE KEY|sk_live|ghp_[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16}" . \
+            | grep -v "rzp_test_XXX" | grep -v "rzp_test_\*" | grep -v "startsWith('rzp_" || (echo "POSSIBLE SECRET FOUND" && exit 1)
+          echo "secret scan clean"
+      - name: No hardcoded admin credentials
+        run: |
+          ! grep -rn "celebrate@123\|const ADMIN_PASS" --include='*.html' --include='*.js' . | grep -v tests/ || (echo "HARDCODED CRED FOUND" && exit 1)
+          echo "admin-cred scan clean"

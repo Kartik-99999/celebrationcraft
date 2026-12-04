@@ -1,0 +1,24 @@
+/* assets/a11y.css — shared accessibility baseline (all pages).
+ * Visible focus, reduced-motion support, skip-link, safer defaults. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.skip-link {
+  position: absolute; left: -9999px; top: 0; z-index: 9999;
+  background: #1d4ed8; color: #fff; padding: .6rem 1rem; border-radius: 0 0 8px 0;
+}
+.skip-link:focus { left: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  canvas#bg-canvas, canvas#confetti-canvas { display: none !important; }
+}
+img { max-width: 100%; }
