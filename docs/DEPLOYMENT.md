@@ -19,6 +19,12 @@
 
 The four build entries are intentionally explicit. The checkout/order/admin/delivery routes are allowlisted in `api/_gateway.js` and receive unchanged methods and bodies. The webhook, photo endpoint, and published site entrypoint remain dedicated. When adding an endpoint, update both the gateway allowlist and the Vercel route, or add a dedicated entry only if required. Keep `node scripts/check-routes.js` green; do not restore the broad `api/**/*.js` build glob.
 
+### Payment testing without Supabase
+
+Connect a dedicated Preview Upstash Redis database using the Vercel integration (`KV_REST_API_URL` and `KV_REST_API_TOKEN`), or set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` as a complete Preview-only pair. Explicit writable Upstash credentials win if both pairs are set. Do not use a read-only token, a partial pair, or Production's Redis database. Preview must use Razorpay Test Mode keys.
+
+With only Redis, test order creation, server-verified sandbox payment, and the browser-generated HTML preview/download. Supabase is still required for hosted photo and site publishing, the database-backed admin dashboard, and the WhatsApp queue (including its mock records). Do not expect a hosted link or delivery from Redis-only checkout.
+
 ## 3. Razorpay
 
 1. Dashboard → Settings → API Keys → set `RAZORPAY_KEY_ID` (+ live key in prod)

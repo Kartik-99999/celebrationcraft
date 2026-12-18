@@ -4,7 +4,7 @@
 //
 // Backends:
 //   1. Upstash Redis REST (production on Vercel serverless) when
-//      UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN are set.
+//      an explicit UPSTASH_REDIS_REST_* or Vercel KV_REST_API_* writable pair is set.
 //   2. JSON file + in-memory cache otherwise (local dev, tests). Set
 //      ORDERS_FILE to choose the path (tests use a temp file).
 //
@@ -50,8 +50,8 @@ function backendOverride() {
 }
 function useUpstash() {
   const o = backendOverride();
-  if (o) return o === 'upstash';
-  return Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+  if (o && o !== 'upstash') return false;
+  return Boolean(lib.redisRestConfig());
 }
 
 function storeFile() {
@@ -97,8 +97,10 @@ function _resetCache() { _mem = null; }
 
 // ── Upstash backend (minimal REST client) ─────────────────────────────
 async function uz(cmd) {
-  const resp = await fetch(`${process.env.UPSTASH_REDIS_REST_URL}/${cmd.join('/')}`, {
-    headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}` },
+  const cfg = lib.redisRestConfig();
+  if (!cfg) throw new Error('Redis REST is not configured.');
+  const resp = await fetch(`${cfg.url}/${cmd.join('/')}`, {
+    headers: { Authorization: `Bearer ${cfg.token}` },
   });
   if (!resp.ok) throw new Error(`upstash ${resp.status}`);
   return resp.json();
