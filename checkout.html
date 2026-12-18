@@ -1092,7 +1092,7 @@ function showSuccess(order){
 
   const screen = document.getElementById('success-screen');
   screen.classList.add('show');
-  gsap.from('.success-box', { opacity:0, y:30, duration:.8, ease:'power3.out', delay:.2 });
+  window.gsap?.from('.success-box', { opacity:0, y:30, duration:.8, ease:'power3.out', delay:.2 });
 
   // Auto-redirect to generator after 2.5s
   setTimeout(()=>{ window.location.href = 'generator.html'; }, 2500);
@@ -1138,8 +1138,8 @@ function showSuccess(order){
 })();
 
 // ════ GSAP ENTRANCE ════
-gsap.from('.form-card', { opacity:0, y:24, duration:.7, ease:'power3.out', stagger:.12 });
-gsap.from('.summary-card', { opacity:0, x:20, duration:.7, ease:'power3.out', delay:.2 });
+window.gsap?.from('.form-card', { opacity:0, y:24, duration:.7, ease:'power3.out', stagger:.12 });
+window.gsap?.from('.summary-card', { opacity:0, x:20, duration:.7, ease:'power3.out', delay:.2 });
 </script>
 </body>
 </html>

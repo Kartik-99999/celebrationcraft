@@ -9,6 +9,7 @@ const PNG = Buffer.from(
   'base64');
 
 test('complete journey with mocked verified payment', async ({ page }) => {
+  await page.route('**/cdnjs.cloudflare.com/**', r => r.abort());
   // Mock Razorpay checkout.js: auto-approve with a fake success payload.
   await page.addInitScript(() => {
     window.Razorpay = function (opts) {
@@ -129,9 +130,11 @@ test('failed verification never shows success', async ({ page }) => {
 });
 
 test('wedding selection and actual uploaded count survive storefront to checkout', async ({ page }) => {
-  // No actual payment or delivery; this test exercises the production page scripts.
+  // The primary flow must work even if the animation CDN is unavailable.
+  await page.route('**/cdnjs.cloudflare.com/**', r => r.abort());
   await page.route('**/checkout.razorpay.com/**', r => r.fulfill({ status: 200, body: '' }));
   await page.goto('/');
+  await expect(page.locator('.hero-h1')).toHaveCSS('opacity','1');
   await expect(page.locator('footer a[href="#"]')).toHaveCount(0);
   await expect(page.locator('#orderModal')).toHaveCount(0);
   await page.locator('footer').getByRole('link', { name: 'Wedding', exact: true }).click();
