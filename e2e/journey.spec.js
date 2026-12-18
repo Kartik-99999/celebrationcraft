@@ -70,7 +70,7 @@ test('complete journey with mocked verified payment', async ({ page }) => {
   // 4. Checkout with mocked payment → success → generator redirect (~2.5s).
   await page.fill('#f-fullname', 'Test Parent');
   await page.fill('#f-email', 'parent@example.test');
-  await page.fill('#f-phone', '9876543210');
+  await expect(page.locator('#f-phone')).toHaveValue('9876543210');
   await page.fill('#f-upi', 'tester@upi');
   await page.click('#pay-btn');
   await expect(page.locator('#success-screen')).toBeVisible({ timeout: 15000 });
