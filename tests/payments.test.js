@@ -325,7 +325,7 @@ describe('verify-payment: strict HMAC + reconciliation', () => {
     }
   });
 
-  it('valid HMAC + matching amounts verifies once; replay and cross-order reuse rejected', async () => {
+  it('valid HMAC + captured amounts permits same-order recovery, never cross-order reuse', async () => {
     const create = require('../api/create-order');
     const verify = require('../api/verify-payment');
     const status = require('../api/order-status');
@@ -346,8 +346,9 @@ describe('verify-payment: strict HMAC + reconciliation', () => {
 
       const replay = mockRes();
       await verify(mockReq({ body: { razorpay_order_id: orderA, razorpay_payment_id: payA, razorpay_signature: sigFor(orderA, payA) } }), replay);
-      assert.equal(replay.statusCode, 409);
-      assert.equal(replay.body.verified, false);
+      assert.equal(replay.statusCode, 200);
+      assert.equal(replay.body.verified, true);
+      assert.ok(replay.body.entitlement);
 
       // Paid rights ARE granted for the legitimately verified pair.
       const sRes = mockRes();
@@ -371,6 +372,44 @@ describe('verify-payment: strict HMAC + reconciliation', () => {
       assert.equal(dup.body.verified, false);
     } finally {
       restore2();
+    }
+  });
+
+  it('authorized-only remains pending; a durable write failure is retryable with the same callback', async () => {
+    const create = require('../api/create-order');
+    const verify = require('../api/verify-payment');
+    const created = mockRes();
+    await create(mockReq({ body: { templateFile: 't1-luxury-birthday.html' } }), created);
+    const id = created.body.order_id, paymentId = 'pay_RECOVERYfixture';
+    const order = { id, amount: 10000, amount_paid: 0, currency: 'INR', status: 'attempted' };
+    const payment = { id: paymentId, order_id: id, amount: 10000, currency: 'INR', status: 'authorized' };
+    const body = { razorpay_order_id: id, razorpay_payment_id: paymentId, razorpay_signature: sigFor(id, paymentId) };
+    const restore = stubRzp({ order, payment });
+    const originalUpdate = store.update;
+    try {
+      const pending = mockRes();
+      await verify(mockReq({ body }), pending);
+      assert.equal(pending.statusCode, 202);
+      assert.equal(pending.body.retryable, true);
+      assert.ok(!pending.body.entitlement);
+      assert.equal(await store.findByPaymentId(paymentId), null);
+      assert.equal((await store.findByRzpOrderId(id)).status, 'created');
+      Object.assign(order, { status: 'paid', amount_paid: 10000 });
+      payment.status = 'captured';
+      store.update = async () => { throw new Error('synthetic write outage'); };
+      const unavailable = mockRes();
+      await verify(mockReq({ body }), unavailable);
+      assert.equal(unavailable.statusCode, 503);
+      assert.equal(unavailable.body.retryable, true);
+      assert.ok(!unavailable.body.entitlement);
+      store.update = originalUpdate;
+      const retry = mockRes();
+      await verify(mockReq({ body }), retry);
+      assert.equal(retry.statusCode, 200);
+      assert.ok(retry.body.entitlement);
+    } finally {
+      store.update = originalUpdate;
+      restore();
     }
   });
 
@@ -433,6 +472,51 @@ describe('verified webhooks + refund tracking', () => {
     const w2 = mockRes();
     await webhook(mockReq({ body: raw, headers }), w2);
     assert.equal(w2.body.deduplicated, true);
+  });
+
+  it('webhook-first callback recovers; a transient webhook write is never acknowledged as done', async () => {
+    const verify = require('../api/verify-payment');
+    const create = require('../api/create-order');
+    const webhook = require('../api/razorpay-webhook');
+    const created = mockRes();
+    await create(mockReq({ body: { templateFile: 't1-luxury-birthday.html' } }), created);
+    const id = created.body.order_id, paymentId = 'pay_WEBHOOKrecover';
+    const event = { event: 'payment.captured', id: 'evt_WEBHOOKrecover',
+      payload: { payment: { entity: { id: paymentId, order_id: id, amount: 10000, currency: 'INR', status: 'captured' } } } };
+    const raw = JSON.stringify(event, null, 2);
+    const req = () => {
+      const stream = require('node:stream').Readable.from([Buffer.from(raw)]);
+      stream.method = 'POST';
+      stream.headers = { 'x-razorpay-signature': whSig(raw) };
+      Object.defineProperty(stream, 'body', { get() { throw new Error('must not touch lazy body parser'); } });
+      return stream;
+    };
+    const originalUpdate = store.update;
+    const restore = stubRzp({
+      order: { id, amount: 10000, amount_paid: 10000, currency: 'INR', status: 'paid' },
+      payment: { id: paymentId, order_id: id, amount: 10000, currency: 'INR', status: 'captured' },
+    });
+    try {
+      store.update = async () => { throw new Error('synthetic webhook write outage'); };
+      const fail = mockRes();
+      await webhook(req(), fail);
+      assert.equal(fail.statusCode, 503);
+      assert.equal(await store.isEventSeen(event.id), false);
+      store.update = originalUpdate;
+      const okay = mockRes();
+      await webhook(req(), okay);
+      assert.equal(okay.statusCode, 200);
+      assert.equal(await store.isEventSeen(event.id), true);
+      const callback = mockRes();
+      await verify(mockReq({ body: {
+        razorpay_order_id: id, razorpay_payment_id: paymentId, razorpay_signature: sigFor(id, paymentId),
+      } }), callback);
+      assert.equal(callback.statusCode, 200);
+      assert.ok(callback.body.entitlement);
+    } finally {
+      store.update = originalUpdate;
+      restore();
+    }
   });
 
   it('webhook amount mismatch is rejected; refunds revoke paid rights', async () => {

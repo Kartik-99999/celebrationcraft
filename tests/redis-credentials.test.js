@@ -80,3 +80,27 @@ test('admin health reports Redis configuration using the same writable resolver'
     assert.equal(res.payload.data.upstash, expected);
   }
 });
+
+test('Redis compare-and-set protects later refund state from a stale paid transition', async () => {
+  const env = { ...alias, VERCEL_ENV: 'preview', NODE_ENV: 'production' };
+  const states = new Map();
+  const fetch = async (url, opts) => {
+    if (opts.method === 'POST') {
+      const [cmd, , keyCount, key, snapshot, next] = JSON.parse(opts.body);
+      assert.equal(cmd, 'EVAL'); assert.equal(keyCount, 1);
+      // Model a successful refund transition racing between GET and CAS.
+      states.set(key, JSON.stringify({ ...JSON.parse(states.get(key)), status: 'refunded' }));
+      const matches = states.get(key) === snapshot;
+      if (matches) states.set(key, next);
+      return { ok: true, json: async () => ({ result: matches ? 1 : 0 }) };
+    }
+    const [cmd, key, value] = new URL(url).pathname.slice(1).split('/');
+    if (cmd === 'SET') states.set(key, decodeURIComponent(value));
+    return { ok: true, json: async () => ({ result: cmd === 'GET' ? states.get(key) : 'OK' }) };
+  };
+  const lib = load('_lib.js', env, { fetch });
+  const store = load('_orders.js', env, { './_lib': lib, './_db': { dbEnabled: () => false, mirrorOrder: async () => {} }, fetch });
+  await store.create({ id: 'cc_cas_test', status: 'created' });
+  assert.equal(await store.update('cc_cas_test', { status: 'paid' }, 'verified_paid', ['created']), null);
+  assert.equal((await store.findById('cc_cas_test')).status, 'refunded');
+});

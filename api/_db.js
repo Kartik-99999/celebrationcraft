@@ -263,9 +263,9 @@ const PG_PATCH_MAP = {
   customer_name: 'customer_name', occasion: 'occasion',
 };
 
-async function pgUpdate(id, patch, historyEv) {
+async function pgUpdate(id, patch, historyEv, allowedStatuses) {
   const current = await pgFindById(id);
-  if (!current) return null;
+  if (!current || (allowedStatuses && !allowedStatuses.includes(current.status))) return null;
   const rowPatch = {};
   for (const [k, col] of Object.entries(PG_PATCH_MAP)) {
     if (patch[k] !== undefined) rowPatch[col] = patch[k];
@@ -276,18 +276,29 @@ async function pgUpdate(id, patch, historyEv) {
     from: current.status, to: patch.status || current.status,
   }];
   rowPatch.history = history;
-  await updateEq('orders', rowPatch, 'id', id);
-  if (patch.payment_id) {
-    await upsert('payments', {
-      order_id: id,
-      rzp_payment_id: patch.payment_id,
-      rzp_order_id: current.rzp_order_id || null,
-      amount_inr: Number(patch.amount_rs !== undefined ? patch.amount_rs : current.amount_rs) || 0,
-      currency: 'INR',
-      status: patch.status === 'paid' ? 'captured' : patch.status === 'refunded' ? 'refunded' : 'created',
-      method: patch.method || current.method || null,
-    }, 'rzp_payment_id');
+  const savePayment = () => upsert('payments', {
+    order_id: id,
+    rzp_payment_id: patch.payment_id,
+    rzp_order_id: current.rzp_order_id || null,
+    amount_inr: Number(patch.amount_rs !== undefined ? patch.amount_rs : current.amount_rs) || 0,
+    currency: 'INR',
+    status: patch.status === 'paid' ? 'captured' : patch.status === 'refunded' ? 'refunded' : 'created',
+    method: patch.method || current.method || null,
+  }, 'rzp_payment_id');
+  // A captured payment must be durable before the checkout reads "paid".
+  // Both operations are retryable; CAS prevents restoring a refunded order.
+  const capture = allowedStatuses && patch.status === 'paid' && patch.payment_id;
+  if (capture) await savePayment();
+  if (allowedStatuses) {
+    const { data } = await reqJson('PATCH', '/rest/v1/orders', {
+      query: `?id=eq.${esc(id)}&status=eq.${esc(current.status)}`,
+      body: rowPatch, extraHeaders: { Prefer: 'return=representation' },
+    });
+    if (!Array.isArray(data) || !data[0]) return null;
+  } else {
+    await updateEq('orders', rowPatch, 'id', id);
   }
+  if (patch.payment_id && !capture) await savePayment();
   return pgFindById(id);
 }
 
