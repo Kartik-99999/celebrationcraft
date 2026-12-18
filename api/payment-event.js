@@ -28,10 +28,10 @@ module.exports = async function handler(req, res) {
     let rec = null;
     if (razorpay_order_id !== undefined) {
       if (!lib.isRzpId(razorpay_order_id, 'order')) return lib.fail(res, 400, 'Invalid order reference.');
-      rec = await store.findByRzpOrderId(razorpay_order_id);
+      rec = await store.findByRzpOrderId(razorpay_order_id, { strict: true });
     } else if (local_order_id !== undefined) {
       if (!lib.isStr(local_order_id, 64)) return lib.fail(res, 400, 'Invalid order reference.');
-      rec = await store.findById(local_order_id);
+      rec = await store.findById(local_order_id, { strict: true });
     } else {
       return lib.fail(res, 400, 'Order reference required.');
     }
@@ -39,16 +39,16 @@ module.exports = async function handler(req, res) {
     // Unknown order: acknowledge (client may retry create) without storing PII.
     if (!rec) return res.status(200).json({ recorded: true });
     // Paid orders are final — failure/cancel reports must never downgrade.
-    if (rec.status === 'paid' || rec.status === 'refunded') {
+    if (!['created', 'cancelled', 'failed'].includes(rec.status)) {
       return res.status(200).json({ recorded: true, status: rec.status });
     }
-    await store.update(rec.id, {
+    const updated = await store.update(rec.id, {
       status: outcome,
       failure_reason: outcome === 'failed' ? 'client_reported_failure' : 'cancelled_by_user',
       failure_detail: lib.isStr(reason, 300) ? reason : '',
-    }, `client_${outcome}`);
-
-    return res.status(200).json({ recorded: true, status: outcome });
+    }, `client_${outcome}`, [rec.status]);
+    const status = updated?.status || (await store.findById(rec.id, { strict: true }))?.status;
+    return res.status(200).json({ recorded: true, ...(status ? { status } : {}) });
   } catch (err) {
     return lib.serverError(res, err, 'Could not record outcome. Please try again.');
   }

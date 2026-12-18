@@ -55,3 +55,22 @@ With only Redis, test order creation, server-verified sandbox payment, and the b
 
 Supabase → Database → Backups (PITR on paid plans). Storage versioning via
 Supabase dashboard. `audit_logs` is append-only by convention (no delete API).
+
+
+### Preview checkout and downloads
+
+Preview rejects live Razorpay keys. With Preview-scoped Redis and test keys,
+the supported end-to-end flow is order creation, simulated capture, durable
+verification and HTML download. If confirmation is pending, retry the same
+verification rather than starting another payment. The HTML includes uploaded
+photos and works offline; optional animations fall back without the CDN.
+
+The generator only offers hosted publishing and delivery when the paid status
+response reports those services configured. Redis-only Preview needs no Supabase.
+When hosted publishing is configured, the share route checks expiry without
+caching the redirect. A previously issued direct public storage URL is not
+guaranteed to expire at the same instant; do not offer a strict private-expiry
+promise until legacy files are migrated to private, separately hosted storage.
+Preview cannot send real WhatsApp messages; explicit mock mode wins over
+provider configuration. Live payments, UPI and hosted delivery need separate
+provider-backed staging verification before commercial rollout.

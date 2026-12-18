@@ -93,7 +93,10 @@ test('dedicated webhook checks exact streamed UTF-8 bytes', async () => {
   const mac = bytes => createHmac('sha256', 'local-fixture-only').update(bytes).digest('hex');
   let verified = null;
   const webhook = loadEntrypoint('razorpay-webhook.js', name => {
-    if (name === './_orders') return { requireDurableStore: () => true };
+    if (name === 'node:crypto') return { createHash: require('node:crypto').createHash };
+    if (name === './_orders') return {
+      requireDurableStore: () => true, isEventSeen: async () => false, markEventSeen: async () => {},
+    };
     assert.equal(name, './_lib');
     return { setCors: () => {},
       enforceRateLimit: async () => true,

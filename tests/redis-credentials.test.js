@@ -80,3 +80,56 @@ test('admin health reports Redis configuration using the same writable resolver'
     assert.equal(res.payload.data.upstash, expected);
   }
 });
+
+test('Redis compare-and-set protects later refund state from a stale paid transition', async () => {
+  const env = { ...alias, VERCEL_ENV: 'preview', NODE_ENV: 'production' };
+  const states = new Map();
+  const fetch = async (url, opts) => {
+    if (opts.method === 'POST') {
+      const [cmd, , keyCount, key, snapshot, next] = JSON.parse(opts.body);
+      assert.equal(cmd, 'EVAL'); assert.equal(keyCount, 1);
+      // Model a successful refund transition racing between GET and CAS.
+      states.set(key, JSON.stringify({ ...JSON.parse(states.get(key)), status: 'refunded' }));
+      const matches = states.get(key) === snapshot;
+      if (matches) states.set(key, next);
+      return { ok: true, json: async () => ({ result: matches ? 1 : 0 }) };
+    }
+    const [cmd, key, value] = new URL(url).pathname.slice(1).split('/');
+    if (cmd === 'SET') states.set(key, decodeURIComponent(value));
+    return { ok: true, json: async () => ({ result: cmd === 'GET' ? states.get(key) : 'OK' }) };
+  };
+  const lib = load('_lib.js', env, { fetch });
+  const store = load('_orders.js', env, { './_lib': lib, './_db': { dbEnabled: () => false, mirrorOrder: async () => {} }, fetch });
+  await store.create({ id: 'cc_cas_test', status: 'created' });
+  assert.equal(await store.update('cc_cas_test', { status: 'paid' }, 'verified_paid', ['created']), null);
+  assert.equal((await store.findById('cc_cas_test')).status, 'refunded');
+});
+
+test('Redis order creation allows only one holder and compares ownership on release', async () => {
+  const env = {...alias, VERCEL_ENV:'preview', NODE_ENV:'production'};
+  const held = new Map();
+  const fetch = async (_url, opts) => {
+    const [op,a,b,c,d,e] = JSON.parse(opts.body);
+    let result = null;
+    if (op==='SET') {
+      assert.deepEqual([c,d,e],['NX','EX',120]);
+      if(!held.has(a)){ held.set(a,b); result='OK'; }
+    } else {
+      assert.equal(op,'EVAL');
+      if(held.get(c)===d){ held.delete(c); result=1; } else result=0;
+    }
+    return {ok:true,json:async()=>({result})};
+  };
+  const lib = load('_lib.js', env, {fetch});
+  const store = load('_orders.js', env, { './_lib':lib, './_db':{dbEnabled:()=>false},fetch });
+  const first = await store.reserveCreation('fixture');
+  assert.equal(typeof first,'function');
+  assert.equal(await store.reserveCreation('fixture'),null);
+  held.set('cc:creating:fixture','replacement-holder');
+  await first();
+  assert.equal(held.get('cc:creating:fixture'),'replacement-holder');
+  held.clear();
+  const next = await store.reserveCreation('fixture');
+  await next();
+  assert.equal(held.size,0);
+});

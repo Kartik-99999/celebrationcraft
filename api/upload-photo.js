@@ -5,7 +5,7 @@
 //
 // Auth: signed entitlement token (same gate as /api/order-status) + the
 // server store must still say status === 'paid' (refunds revoke uploads).
-// Validation: content-type allowlist, magic-byte sniffing, 5 MB cap,
+// Validation: content-type allowlist, magic-byte sniffing, 3 MiB cap,
 // per-order photo cap (12). Metadata row in photos table.
 // Honest 501 when Supabase Storage is not configured.
 'use strict';
@@ -14,9 +14,10 @@ const crypto = require('crypto');
 const lib = require('./_lib');
 const store = require('./_orders');
 const db = require('./_db');
+const {MAX_HOSTED_PHOTOS} = require('./_sites');
 
-const MAX_BYTES = 5 * 1024 * 1024;
-const MAX_PHOTOS_PER_ORDER = 12;
+const MAX_BYTES = 3 * 1024 * 1024;
+const MAX_PHOTOS_PER_ORDER = MAX_HOSTED_PHOTOS;
 const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 function sniff(buf) {
@@ -70,7 +71,7 @@ module.exports = async function handler(req, res) {
       return lib.fail(res, 400, 'Photo is not valid base64.');
     }
     if (buf.length === 0 || buf.length > MAX_BYTES) {
-      return lib.fail(res, 400, 'Photo must be between 1 byte and 5 MB.');
+      return lib.fail(res, 400, 'Photo must be between 1 byte and 3 MiB.');
     }
     const sniffed = sniff(buf);
     if (!sniffed) return lib.fail(res, 400, 'File is not a real image.');

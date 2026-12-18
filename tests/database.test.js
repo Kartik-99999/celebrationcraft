@@ -221,13 +221,13 @@ describe('(D3) photo upload endpoint', () => {
   it('enforces the per-order photo cap', async () => {
     process.env.SUPABASE_URL = 'https://x.supabase.co';
     process.env.SUPABASE_SERVICE_KEY = 'svc';
-    stubFetch(async (url, opts) => jsonResp(opts.method === 'GET' ? new Array(12).fill({ id: 'x' }) : [{}]));
+    stubFetch(async (url, opts) => jsonResp(opts.method === 'GET' ? new Array(21).fill({ id: 'x' }) : [{}]));
     const tok = await paidSetup();
     const res = mockRes();
     await uploadPhoto(mockReq({ body: {
       entitlement: tok, filename: 'p.jpg', content_type: 'image/jpeg', data_base64: JPEG_B64,
     } }), res);
     assert.equal(res.statusCode, 400);
-    assert.match(res.body.error, /already has 12 photos/);
+    assert.match(res.body.error, /already has 21 photos/);
   });
 });

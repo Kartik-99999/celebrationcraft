@@ -31,6 +31,9 @@ module.exports = async function handler(req, res) {
     return lib.fail(res, 501, 'Automatic delivery is not configured yet. Please use the manual WhatsApp share button.');
   }
 
+  if (process.env.VERCEL_ENV === 'preview' && !wa.mockMode()) {
+    return lib.fail(res, 501, 'Automatic delivery is disabled in Preview.');
+  }
   try {
     const body = req.body || {};
     const { entitlement, recipient, site_id, consent } = body;

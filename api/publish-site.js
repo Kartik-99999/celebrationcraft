@@ -54,7 +54,32 @@ module.exports = async function handler(req, res) {
     }
 
     const orderData = cleanData(data);
-    const photoIds = Array.isArray(photo_ids) ? photo_ids.slice(0, 12) : [];
+    // Update path: regenerate your own site (edit flow).
+    let siteId = null;
+    let existing = null;
+    if (typeof site_id === 'string' && site_id) {
+      if (!/^s_[A-Za-z0-9_-]{8,64}$/.test(site_id)) return lib.fail(res, 400, 'Invalid site id.');
+      const { rows } = await db.select('sites', {
+        filters: [`id=eq.${encodeURIComponent(site_id)}`, `order_id=eq.${encodeURIComponent(order.id)}`],
+        selectCols: 'id,status,expires_at', limit: 1,
+      });
+      if (rows.length === 0 || rows[0].status === 'deleted') {
+        return lib.fail(res, 404, 'Site not found for this order.');
+      }
+      siteId = site_id;
+      existing = rows[0];
+    } else {
+      siteId = sites.newSiteId();
+    }
+
+    if (photo_ids !== undefined && !sites.validPhotoIds(photo_ids)) {
+      return lib.fail(res, 400, 'Use up to 21 unique photo references.');
+    }
+    const photoIds = photo_ids !== undefined ? photo_ids : existing ? await sites.previousPhotoIds(db, siteId) : [];
+    if (!sites.validPhotoIds(photoIds)) return lib.fail(res, 409, 'The previous photos could not be recovered; the existing site was not replaced.');
+    if (existing && expires_in_days === undefined && !(Date.parse(existing.expires_at) > Date.now())) {
+      return lib.fail(res, 409, 'The share link has expired; request a new expiry before republishing.');
+    }
     const base = sites.publicBaseUrl(req);
     const photoUrls = [];
     for (const pid of photoIds) {
@@ -72,22 +97,6 @@ module.exports = async function handler(req, res) {
     const rendered = sites.renderSite(order.template, orderData, photoUrls);
     if (!rendered.ok) return lib.fail(res, 422, rendered.error);
 
-    // Update path: regenerate your own site (edit flow).
-    let siteId = null;
-    if (typeof site_id === 'string' && site_id) {
-      if (!/^s_[A-Za-z0-9_-]{8,64}$/.test(site_id)) return lib.fail(res, 400, 'Invalid site id.');
-      const { rows } = await db.select('sites', {
-        filters: [`id=eq.${encodeURIComponent(site_id)}`, `order_id=eq.${encodeURIComponent(order.id)}`],
-        selectCols: 'id,status', limit: 1,
-      });
-      if (rows.length === 0 || rows[0].status === 'deleted') {
-        return lib.fail(res, 404, 'Site not found for this order.');
-      }
-      siteId = site_id;
-    } else {
-      siteId = sites.newSiteId();
-    }
-
     let ttlDays = DEFAULT_TTL_DAYS;
     if (expires_in_days !== undefined) {
       const n = Number(expires_in_days);
@@ -96,13 +105,15 @@ module.exports = async function handler(req, res) {
       }
       ttlDays = n;
     }
-    const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = existing && expires_in_days === undefined ? existing.expires_at : new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000).toISOString();
     const siteUrl = `${base}/site/${siteId}`;
     const title = `${orderData.name || 'Celebration'} — ${orderData.occasion || order.occasion || 'Celebration'}`;
     const html = sites.injectOgTags(rendered.html, {
       title, description: orderData.tagline || orderData.message || '',
       imageUrl: photoUrls[0] || '', siteUrl,
-    });
+    }) + `\n<!--CC_PHOTO_IDS:${JSON.stringify(photoIds)}-->\n`;
+
+    await db.storageUpload('photos', sites.photoManifestPath(siteId), Buffer.from(JSON.stringify(photoIds)), 'application/json');
 
     // Upload FIRST, then record. Only both-together counts as published.
     await db.storageUpload('sites', `${siteId}/index.html`, Buffer.from(html, 'utf8'), 'text/html; charset=utf-8');

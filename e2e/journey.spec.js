@@ -201,3 +201,40 @@ test('custom designs are shown but cannot enter the paid checkout flow', async (
   await expect(page.locator('#pay-btn')).toBeDisabled();
   expect(paymentCalls).toBe(0);
 });
+
+test('pending verification retries without a new checkout and survives a local cache quota error', async ({page}) => {
+  let orders=0, attempts=0;
+  await page.route('**/cdnjs.cloudflare.com/**', r=>r.abort());
+  await page.route('**/checkout.razorpay.com/**', r=>r.fulfill({body:''}));
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key,value) {
+      if (this === localStorage && key==='cc_orders') throw new DOMException('fixture','QuotaExceededError');
+      return original.call(this,key,value);
+    };
+    window.Razorpay = function (opts) {
+      if(opts.prefill.contact) throw new Error('No phone was supplied');
+      this.open=()=>opts.handler({razorpay_order_id:'order_mock1',razorpay_payment_id:'pay_mock1',razorpay_signature:'mock-sig'});
+      this.on=()=>{};
+    };
+  });
+  await page.route('**/api/create-order', r=>{
+    orders++; return r.fulfill({json:{order_id:'order_mock1',amount:10000,currency:'INR',mode:'test',key:'rzp_test_mock'}});
+  });
+  await page.route('**/api/verify-payment', r=>{
+    attempts++;
+    return attempts===1 ? r.fulfill({status:202,json:{verified:false,retryable:true}})
+      : r.fulfill({json:{verified:true,order_id:'order_mock1',payment_id:'pay_mock1',entitlement:'fixture-entitlement'}});
+  });
+  await page.route('**/api/payment-event', r=>r.fulfill({json:{}}));
+  await page.route('**/api/order-status', r=>r.fulfill({json:{paid:true,status:'paid'}}));
+  await page.goto('/checkout.html');
+  await page.fill('#f-fullname','Checkout Test');
+  await page.fill('#f-email','checkout@example.test');
+  await page.click('#pay-btn');
+  await expect(page.getByRole('button',{name:'Check payment again'})).toBeVisible();
+  await expect(page.locator('#pay-btn')).toBeDisabled();
+  await page.getByRole('button',{name:'Check payment again'}).click();
+  await expect(page.locator('#success-screen')).toBeVisible();
+  expect([orders,attempts]).toEqual([1,2]);
+});

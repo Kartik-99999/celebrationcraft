@@ -59,7 +59,7 @@ module.exports = async function handler(req, res) {
     try {
       await db.updateEq('sites', { view_count: (Number(site.view_count) || 0) + 1 }, 'id', id);
     } catch (_) { /* ignore */ }
-    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Location', db.storagePublicUrl('sites', `${id}/index.html`));
     return res.status(302).end();
   } catch (err) {

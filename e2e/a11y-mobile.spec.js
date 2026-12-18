@@ -11,13 +11,17 @@ for (const p of PAGES) {
     await page.goto(p);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
-    // First focusable control shows the shared focus-visible ring.
-    const first = page.locator('a[href], button:not([disabled]), input, select').first();
+    if(p==='/generator.html') await expect(page.getByRole('heading',{name:'Payment required'})).toBeVisible();
+    const first = page.locator('a[href]:visible, button:not([disabled]):visible, input:visible, select:visible').first();
     if (await first.count()) {
       await first.focus();
-      const outline = await first.evaluate((el) => getComputedStyle(el).outlineStyle);
-      // Either a visible ring or element without focus styling needs (skip link etc).
-      expect(typeof outline).toBe('string');
+      await expect(first).toBeFocused();
+      const ring = await first.evaluate(el => {
+        const s = getComputedStyle(el);
+        return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth)>0) ||
+          s.boxShadow !== 'none' || s.textDecorationLine === 'underline';
+      });
+      expect(ring).toBe(true);
     }
   });
 }
@@ -36,11 +40,11 @@ test('images carry alt text; form fields are labelled', async ({ page }) => {
   for (let i = 0; i < Math.min(n, 20); i++) {
     await expect(imgs.nth(i)).toHaveAttribute('alt', /.+/);
   }
-  for (const id of ['#f-name', '#f-tagline', '#f-message', '#f-from', '#f-whatsapp']) {
+  for (const id of ['#f-name', '#f-tagline', '#f-message', '#f-from', '#f-whatsapp', '#f-occasion', '#photo-input']) {
     const label = await page.evaluate((sel) => {
       const el = document.querySelector(sel);
       if (!el) return 'missing-element';
-      const labelled = el.getAttribute('aria-label') || el.getAttribute('placeholder') ||
+      const labelled = el.getAttribute('aria-label') ||
         (el.id && document.querySelector(`label[for="${el.id}"]`));
       return labelled ? 'ok' : 'unlabelled';
     }, id);

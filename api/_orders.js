@@ -13,6 +13,7 @@
 'use strict';
 
 const fs = require('fs');
+const {randomUUID} = require('node:crypto');
 const path = require('path');
 const db = require('./_db');
 const lib = require('./_lib');
@@ -105,6 +106,32 @@ async function uz(cmd) {
   if (!resp.ok) throw new Error(`upstash ${resp.status}`);
   return resp.json();
 }
+async function uzJson(cmd) {
+  const cfg = lib.redisRestConfig();
+  if (!cfg) throw new Error('Redis REST is not configured.');
+  const resp = await fetch(cfg.url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cmd),
+  });
+  if (!resp.ok) throw new Error(`upstash ${resp.status}`);
+  return resp.json();
+}
+
+// State compare-and-set keeps a concurrent failure from downgrading paid
+// state and a concurrent capture from reviving a refund.
+const TRANSITION = `
+local raw = redis.call('GET', KEYS[1])
+if raw ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[1], ARGV[2])
+return 1
+`;
+
+function parseRedisOrder(raw) {
+  if (typeof raw !== 'string' || !raw) return null;
+  try { return JSON.parse(raw); } catch (_) { return JSON.parse(decodeURIComponent(raw)); }
+}
+
 const K = {
   order: (id) => `cc:order:${id}`,
   rzp: (id) => `cc:rzp:${id}`,
@@ -112,6 +139,27 @@ const K = {
   idem: (k) => `cc:idem:${k}`,
   evt: (e) => `cc:evt:${e}`,
 };
+
+// A leased lock prevents parallel Preview retries from opening two provider drafts.
+const localCreates = new Set();
+async function reserveCreation(key) {
+  if (!key) return async () => {};
+  if (storeMode() === 'upstash') {
+    const lockKey = `cc:creating:${key}`;
+    const token = randomUUID();
+    const {result,error} = await uzJson(['SET', lockKey, token, 'NX', 'EX', 120]);
+    if(error) throw new Error('Could not reserve order creation.');
+    if(result !== 'OK') return null;
+    return async () => {
+      await uzJson(['EVAL',
+        "if redis.call('GET',KEYS[1]) == ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0",
+        '1',lockKey,token]);
+    };
+  }
+  if (localCreates.has(key)) return null;
+  localCreates.add(key);
+  return async () => { localCreates.delete(key); };
+}
 
 // ── Public API (all async; file backend resolves immediately) ──────────
 async function create(record) {
@@ -136,55 +184,63 @@ async function create(record) {
   return rec;
 }
 
-async function findById(id) {
+async function findById(id, { strict = false } = {}) {
   if (!id) return null;
   if (usePg()) return db.pgFindById(id);
   if (useUpstash()) {
     try {
       const r = await uz(['GET', K.order(id)]);
-      return r && r.result ? JSON.parse(decodeURIComponent(r.result)) : null;
-    } catch (_) { return null; }
+      return parseRedisOrder(r && r.result);
+    } catch (err) { if (strict) throw err; return null; }
   }
   return loadDb().orders[id] || null;
 }
 
-async function _findViaIndex(map, key, upstashKeyFn) {
+async function _findViaIndex(map, key, upstashKeyFn, { strict = false } = {}) {
   if (!key) return null;
   if (useUpstash()) {
     try {
       const r = await uz(['GET', upstashKeyFn(key)]);
       const id = r && r.result ? decodeURIComponent(r.result) : null;
-      return id ? findById(id) : null;
-    } catch (_) { return null; }
+      return id ? await findById(id, { strict }) : null;
+    } catch (err) { if (strict) throw err; return null; }
   }
   const id = loadDb()[map][key];
   return id ? loadDb().orders[id] || null : null;
 }
 
-async function findByRzpOrderId(rzpId) {
+async function findByRzpOrderId(rzpId, options) {
   if (usePg()) return db.pgFindByRzpOrderId(rzpId);
-  return _findViaIndex('rzp', rzpId, K.rzp);
+  return _findViaIndex('rzp', rzpId, K.rzp, options);
 }
-async function findByPaymentId(payId) {
+async function findByPaymentId(payId, options) {
   if (usePg()) return db.pgFindByPaymentId(payId);
-  return _findViaIndex('pay', payId, K.pay);
+  return _findViaIndex('pay', payId, K.pay, options);
 }
 async function findByIdempotencyKey(k) {
   if (usePg()) return db.pgFindByIdempotencyKey(k);
   return _findViaIndex('idem', k, K.idem);
 }
 
-async function update(id, patch, historyEv) {
-  if (usePg()) return db.pgUpdate(id, patch, historyEv);
-  const rec = await findById(id);
-  if (!rec) return null;
+async function update(id, patch, historyEv, allowedStatuses) {
+  if (usePg()) return db.pgUpdate(id, patch, historyEv, allowedStatuses);
+  const redis = useUpstash();
+  const snapshot = redis && allowedStatuses ? (await uz(['GET', K.order(id)])).result : undefined;
+  const rec = redis && allowedStatuses ? parseRedisOrder(snapshot) : await findById(id, { strict: Boolean(allowedStatuses) });
+  if (!rec || (allowedStatuses && !allowedStatuses.includes(rec.status))) return null;
   const from = rec.status;
   Object.assign(rec, patch);
   rec.updated_at = new Date().toISOString();
   rec.history = rec.history || [];
   rec.history.push({ t: rec.updated_at, ev: historyEv || 'update', from, to: rec.status });
-  if (useUpstash()) {
-    await uz(['SET', K.order(id), encodeURIComponent(JSON.stringify(rec))]);
+  if (redis) {
+    if (allowedStatuses) {
+      const changed = await uzJson(['EVAL', TRANSITION, 1, K.order(id), snapshot, JSON.stringify(rec)]);
+      if (Number(changed.result) === 0) return null;
+      if (Number(changed.result) !== 1) throw new Error('Could not confirm Redis state transition.');
+    } else {
+      await uz(['SET', K.order(id), encodeURIComponent(JSON.stringify(rec))]);
+    }
     if (rec.rzp_order_id) await uz(['SET', K.rzp(rec.rzp_order_id), encodeURIComponent(id)]);
     if (rec.payment_id) await uz(['SET', K.pay(rec.payment_id), encodeURIComponent(id)]);
     await db.mirrorOrder(rec);
@@ -219,14 +275,14 @@ async function claimPaymentId(paymentId, orderId) {
 }
 
 // Webhook event idempotency: true when this event was already processed.
-async function isEventSeen(eventId) {
+async function isEventSeen(eventId, { strict = false } = {}) {
   if (!eventId) return false;
   if (usePg()) return db.pgEventSeen(eventId);
   if (useUpstash()) {
     try {
       const r = await uz(['GET', K.evt(eventId)]);
       return Boolean(r && r.result);
-    } catch (_) { return false; }
+    } catch (err) { if (strict) throw err; return false; }
   }
   return Boolean(loadDb().events[eventId]);
 }
@@ -235,7 +291,7 @@ async function markEventSeen(eventId) {
   if (!eventId) return;
   if (usePg()) return db.pgMarkEventSeen(eventId);
   if (useUpstash()) {
-    try { await uz(['SET', K.evt(eventId), '1']); } catch (_) { /* best-effort */ }
+    await uz(['SET', K.evt(eventId), '1']);
     return;
   }
   loadDb().events[eventId] = 1;
@@ -259,7 +315,7 @@ async function claimEvent(eventId) {
 }
 
 module.exports = {
-  create, findById, findByRzpOrderId, findByPaymentId, findByIdempotencyKey,
+  create, reserveCreation, findById, findByRzpOrderId, findByPaymentId, findByIdempotencyKey,
   update, claimPaymentId, isEventSeen, markEventSeen, claimEvent,
   useUpstash, usePg, isProd, storeMode, requireDurableStore, storeFile, _resetCache,
 };

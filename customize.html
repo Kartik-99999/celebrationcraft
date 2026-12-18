@@ -272,7 +272,7 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
       <div class="sidebar-label">Step 2 — Your Details</div>
 
       <div class="form-field">
-        <label>Occasion Type</label>
+        <label for="f-occasion">Occasion Type</label>
         <select id="f-occasion" onchange="updatePreview()">
           <option value="birthday">🎂 Birthday</option>
           <option value="anniversary">💍 Anniversary</option>
@@ -287,25 +287,25 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
       </div>
 
       <div class="form-field">
-        <label>Person's Name</label>
+        <label for="f-name">Person's Name</label>
         <input type="text" id="f-name" placeholder="e.g. Harshita Bhardwaj" maxlength="40" oninput="updatePreview();countChars(this,'name-count',40)"/>
         <div class="char-count"><span id="name-count">0</span>/40</div>
       </div>
 
       <div class="form-field">
-        <label>Tagline / Sub-heading</label>
+        <label for="f-tagline">Tagline / Sub-heading</label>
         <input type="text" id="f-tagline" placeholder="e.g. Finally 21! 🎉" maxlength="60" oninput="updatePreview();countChars(this,'tag-count',60)"/>
         <div class="char-count"><span id="tag-count">0</span>/60</div>
       </div>
 
       <div class="form-field">
-        <label>Personal Message</label>
+        <label for="f-message">Personal Message</label>
         <textarea id="f-message" placeholder="Write something heartfelt (or funny)..." maxlength="300" oninput="updatePreview();countChars(this,'msg-count',300)"></textarea>
         <div class="char-count"><span id="msg-count">0</span>/300</div>
       </div>
 
       <div class="form-field">
-        <label>From (Sender name)</label>
+        <label for="f-from">From (Sender name)</label>
         <input type="text" id="f-from" placeholder="e.g. Your Chhota Bhai" maxlength="40" oninput="updatePreview()"/>
       </div>
 
@@ -339,7 +339,7 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
     <div class="sidebar-section" id="step3-panel" style="display:none">
       <div class="sidebar-label">Step 3 — Upload Photos</div>
       <div class="upload-zone" id="upload-zone">
-        <input type="file" id="photo-input" accept="image/*" multiple onchange="handlePhotos(this.files)"/>
+        <input type="file" id="photo-input" aria-label="Upload photos" accept="image/*" multiple onchange="handlePhotos(this.files)"/>
         <div class="upload-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </div>
@@ -410,7 +410,7 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
       </div>
 
       <div class="form-field" style="margin-top:1rem;">
-        <label>WhatsApp for delivery</label>
+        <label for="f-whatsapp">WhatsApp for delivery (optional)</label>
         <input type="tel" id="f-whatsapp" placeholder="+91 98765 43210"/>
       </div>
     </div>
@@ -707,12 +707,15 @@ async function renderRealPreview(){
         templateCache[t.file] = await resp.text();
       }
       if(my !== previewReq) return; // stale: user moved on
+      const photoUrls = await Promise.all(state.photos.map(photo =>
+        photo.previewData ||= fileToCompressedBase64(photo, 480, 0.65)));
+      if(my !== previewReq) return;
       const vars = CCEngine.buildVars({
         name: state.name, tagline: state.tagline, message: state.message,
         from: state.from, occasion: state.occasion, color: state.color,
         photoCount: state.photoCount,
-        photoUrls: state.photos.map(p => p.url),
-      }, { allowBlob: true });
+        photoUrls: photoUrls.filter(Boolean),
+      });
       html = CCEngine.render(templateCache[t.file], vars);
     }
   } catch(e){ html = ''; }
@@ -730,24 +733,23 @@ function renderPreviewFrame(prev, html){
   ifr.setAttribute('sandbox', 'allow-scripts');
   ifr.style.cssText = 'width:100%;height:490px;border:none;background:#0D1017;';
   ifr.title = 'Template preview';
+  ifr.srcdoc = html; // Keep the preview on an opaque origin.
   prev.appendChild(badge);
   prev.appendChild(ifr);
-  try{
-    const doc = ifr.contentDocument || ifr.contentWindow.document;
-    doc.open(); doc.write(html); doc.close();
-  }catch(e){ renderMockPreview(); }
 }
 
 function updatePreview(){
   if(!state.template) return;
   const nameEl=document.getElementById('f-name');
-  if(nameEl) state.name=nameEl.value||state.name;
+  if(nameEl) state.name=nameEl.value;
   const tagEl=document.getElementById('f-tagline');
-  if(tagEl) state.tagline=tagEl.value||state.tagline;
+  if(tagEl) state.tagline=tagEl.value;
   const msgEl=document.getElementById('f-message');
-  if(msgEl) state.message=msgEl.value||state.message;
+  if(msgEl) state.message=msgEl.value;
   const fromEl=document.getElementById('f-from');
-  if(fromEl) state.from=fromEl.value||state.from;
+  if(fromEl) state.from=fromEl.value;
+  const occasionEl=document.getElementById('f-occasion');
+  if(occasionEl) state.occasion=occasionEl.value;
   const sw=document.querySelector('.swatch.active');
   if(sw) state.color=sw.dataset.color;
 
@@ -791,7 +793,7 @@ function renderMockPreview(){
   prev.innerHTML=`
     <div style="width:100%;min-height:490px;background:${t.bg};color:#F1F5F9;font-family:'DM Sans',sans-serif;overflow:hidden;position:relative;">
       <div style="position:absolute;top:.5rem;right:.5rem;display:flex;align-items:center;gap:.3rem;padding:.18rem .55rem;border-radius:100px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);font-size:.55rem;color:#34D399;z-index:10;">
-        <div style="width:4px;height:4px;border-radius:50%;background:#34D399;"></div>LIVE PREVIEW
+        <div style="width:4px;height:4px;border-radius:50%;background:#FBBF24;"></div>LAYOUT SAMPLE · TEMPLATE PREVIEW UNAVAILABLE
       </div>
       <div style="padding:1.8rem 1.2rem 1rem;text-align:center;background:linear-gradient(to bottom,${c}12,transparent);border-bottom:1px solid rgba(255,255,255,.06);">
         ${heroPhoto}
@@ -890,11 +892,37 @@ function fillSummary(){
   set('sum-photo-count', 'Up to '+state.photoCount+' photos');
 }
 
+// Convert photos to compressed base64 using canvas (works everywhere).
+// MAXDIM/QUALITY params support the quota-retry ladder below.
+async function fileToCompressedBase64(photo, MAXDIM, QUALITY){
+  return new Promise((resolve)=>{
+    // Use the File object if available, otherwise use blob URL
+    const img = new Image();
+    img.onload = function(){
+      try {
+      const canvas = document.createElement('canvas');
+      // Resize to keep sessionStorage small
+      const MAX = MAXDIM || 800;
+      let w = img.width, h = img.height;
+      if(w > MAX){ h = Math.round(h * MAX/w); w = MAX; }
+      if(h > MAX){ w = Math.round(w * MAX/h); h = MAX; }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      // Compress to JPEG — reduces size ~80%
+      resolve(canvas.toDataURL('image/jpeg', QUALITY || 0.7));
+      } catch(e) { resolve(null); }
+    };
+    img.onerror = ()=>resolve(null);
+    img.src = photo.url; // blob: URL works fine for Image element
+  });
+}
+
 // ── PAYMENT ──
 // ── PAYMENT — convert photos to base64 first, THEN save & redirect ──
 async function initPayment(){
-  const wp=document.getElementById('f-whatsapp')?.value.trim();
-  if(!wp){showToast('Enter your WhatsApp number','error');return;}
+  const wp=document.getElementById('f-whatsapp')?.value.trim() || '';
   state.whatsapp=wp;
 
   // Disable button to prevent double-click
@@ -902,31 +930,6 @@ async function initPayment(){
   if(btn){btn.disabled=true;btn.textContent='Processing...';}
 
   showToast('Preparing your order...','info');
-
-  // Convert photos to compressed base64 using canvas (works everywhere).
-  // MAXDIM/QUALITY params support the quota-retry ladder below.
-  async function fileToCompressedBase64(photo, MAXDIM, QUALITY){
-    return new Promise((resolve)=>{
-      // Use the File object if available, otherwise use blob URL
-      const img = new Image();
-      img.onload = function(){
-        const canvas = document.createElement('canvas');
-        // Resize to keep sessionStorage small
-        const MAX = MAXDIM || 800;
-        let w = img.width, h = img.height;
-        if(w > MAX){ h = Math.round(h * MAX/w); w = MAX; }
-        if(h > MAX){ w = Math.round(w * MAX/h); h = MAX; }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        // Compress to JPEG — reduces size ~80%
-        resolve(canvas.toDataURL('image/jpeg', QUALITY || 0.7));
-      };
-      img.onerror = ()=>resolve(null);
-      img.src = photo.url; // blob: URL works fine for Image element
-    });
-  }
 
   let base64Photos = [];
   try{

@@ -29,6 +29,7 @@ module.exports = async function handler(req, res) {
   // Production must never fork paid state across file-backed instances.
   if (!store.requireDurableStore(res)) return;
 
+  let releaseCreation;
   try {
     const body = req.body || {};
     const { templateFile, template, name, occasion, coupon, amount_expected } = body;
@@ -61,6 +62,11 @@ module.exports = async function handler(req, res) {
     // ── Duplicate prevention FIRST: replays return the stored response
     // without re-claiming (and burning) a limited coupon use ──
     if (idemKey) {
+      releaseCreation = await store.reserveCreation(idemKey);
+      if (!releaseCreation) {
+        res.setHeader('Retry-After','2');
+        return lib.fail(res, 409, 'This order is still being created. Please retry in a moment.');
+      }
       const prior = await store.findByIdempotencyKey(idemKey);
       if (prior && prior.response) {
         return res.status(200).json({ ...prior.response, deduplicated: true });
@@ -208,5 +214,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json(response);
   } catch (err) {
     return lib.serverError(res, err, 'Order creation failed. Please try again.');
+  } finally {
+    if(releaseCreation) try { await releaseCreation(); } catch (_) { /* bounded Redis lease expires */ }
   }
 };

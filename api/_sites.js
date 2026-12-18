@@ -80,6 +80,28 @@ function publicBaseUrl(req) {
   return 'https://celebrationcraft.in';
 }
 
-module.exports = {
+const MAX_HOSTED_PHOTOS = 21;
+const photoManifestPath = id => `site-manifests/${id}.json`;
+function validPhotoIds(ids) {
+  return Array.isArray(ids) && ids.length <= MAX_HOSTED_PHOTOS && new Set(ids).size === ids.length &&
+    ids.every(id => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id));
+}
+function parseManifest(raw) {
+  try { const ids = JSON.parse(raw); return validPhotoIds(ids) ? ids : null; }
+  catch (_) { return null; }
+}
+async function previousPhotoIds(db, id) {
+  const html = await db.storageRead('sites', `${id}/index.html`);
+  if (html !== null) {
+    const marker = html.match(/<!--CC_PHOTO_IDS:(\[[^\r\n]*\])-->/);
+    if (marker) return parseManifest(marker[1]);
+    const embedded = [...html.matchAll(/\/api\/photo\?id=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/gi)].map(m => m[1]);
+    return [...new Set(embedded)];
+  }
+  const saved = await db.storageRead('photos', photoManifestPath(id));
+  return saved === null ? null : parseManifest(saved);
+}
+
+module.exports = {MAX_HOSTED_PHOTOS, photoManifestPath, validPhotoIds, previousPhotoIds,
   newSiteId, paidOrderFor, readTemplateFile, renderSite, injectOgTags, publicBaseUrl,
 };
