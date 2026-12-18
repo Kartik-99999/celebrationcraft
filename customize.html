@@ -572,14 +572,17 @@ function buildTemplateGrid(filter='all'){
     d.className='tmpl-thumb';
     d.id='tmpl-'+t.id;
     if(state.template?.id===t.id) d.classList.add('selected');
-    d.onclick=()=>selectTemplate(t);
+    if(t.id==='custom'){
+      d.setAttribute('aria-disabled','true');
+      d.title='Custom orders are not currently available';
+    }else d.onclick=()=>selectTemplate(t);
     d.innerHTML=`
       <div class="tmpl-thumb-img" style="background:${t.bg}">
         ${t.icons.map(i=>`<span style="font-size:1rem">${i}</span>`).join('')}
       </div>
       <div class="tmpl-thumb-info">
         <div class="tmpl-thumb-name">${t.name}</div>
-        <div class="tmpl-thumb-price">₹${t.price}</div>
+        <div class="tmpl-thumb-price">${t.id==='custom'?'Not available':'₹'+t.price}</div>
       </div>
       <div class="tmpl-selected-check">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
@@ -597,6 +600,10 @@ function filterTemplates(cat, btn){
 buildTemplateGrid('all');
 
 function selectTemplate(t){
+  if(t.id==='custom'){
+    showToast('Custom orders are not currently available','info');
+    return;
+  }
   state.template=t;
   const occasion = document.getElementById('f-occasion');
   state.occasion = OCCASIONS.some(item=>item.val===t.cat) ? t.cat : 'birthday';

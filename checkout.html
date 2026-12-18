@@ -651,6 +651,10 @@ let ORDER = {
   populateFromOrder();
 })();
 
+function isCustomOrder(){
+  return ORDER.template === 'custom' || ORDER.templateFile === 'custom' || ORDER.templateFile === 'custom-build.html';
+}
+
 function populateFromOrder(){
   const tmplName = ORDER.templateName || ORDER.template || 'Luxury Dark Birthday';
   const el = id => document.getElementById(id);
@@ -666,6 +670,11 @@ function populateFromOrder(){
   if(el('f-phone')) el('f-phone').value = String(ORDER.whatsapp || '').replace(/\D/g,'').slice(-10);
   updateSummary();
   updateTotal();
+  if(isCustomOrder()){
+    const payButton=el('pay-btn');
+    payButton.disabled=true;
+    payButton.textContent='Custom orders not available';
+  }
 }
 
 function updateSummary(){
@@ -801,7 +810,7 @@ function validateForm(){
 // payment is verified via /api/verify-payment before anything is marked paid.
 // There is NO client-side fallback — API failure fails loudly.
 async function initPayment(){
-  if(!validateForm()) return;
+  if(isCustomOrder() || !validateForm()) return;
 
   const name   = document.getElementById('f-fullname').value.trim().slice(0,120);
   const email  = document.getElementById('f-email').value.trim().slice(0,254);

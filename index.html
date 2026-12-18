@@ -303,7 +303,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
   </p>
   <div class="hero-actions">
     <button class="btn-primary" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Browse Templates →</button>
-    <button class="btn-secondary" onclick="selectAndGo('custom')">Custom Design — ₹500</button>
+    <a class="btn-secondary" href="#custom-pricing">Custom design availability</a>
   </div>
   <div class="hero-stats">
     <div class="stat"><div class="stat-num">28</div><div class="stat-label">Templates</div></div>
@@ -472,7 +472,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
         <button class="p-cta outline" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Get Started</button>
       </div>
 
-      <div class="p-card reveal">
+      <div id="custom-pricing" class="p-card reveal">
         <div class="p-name">Custom</div>
         <div class="p-price"><sup>₹</sup>500</div>
         <div class="p-price-note">fully bespoke design</div>
@@ -494,7 +494,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
             Custom Fulfilment
           </div>
         </div>
-        <button class="p-cta gold" onclick="selectAndGo('custom')">Order Custom →</button>
+        <button class="p-cta gold" disabled>Custom orders not available</button>
       </div>
 
     </div>
@@ -565,7 +565,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
       <p class="cta-sub">Pick a template and preview it with your own message and photos.</p>
       <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
         <button class="btn-primary" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Browse Templates →</button>
-        <button class="btn-secondary" onclick="selectAndGo('custom')">Custom Order — ₹500</button>
+        <a class="btn-secondary" href="#custom-pricing">Custom design availability</a>
       </div>
     </div>
   </div>
@@ -724,7 +724,7 @@ function buildTemplates(filter='all'){
         <div class="t-card-sub">${t.sub}</div>
         <div class="t-card-footer">
           <div class="t-price">${t.price} <span>one-time</span></div>
-          <button class="t-btn" onclick="selectAndGo('${t.id}')">Order →</button>
+          ${t.id==='custom' ? '<button class="t-btn" disabled>Not available</button>' : `<button class="t-btn" onclick="selectAndGo('${t.id}')">Order →</button>`}
         </div>
       </div>`;
     grid.appendChild(div);
@@ -733,6 +733,7 @@ function buildTemplates(filter='all'){
 }
 
 function selectAndGo(templateId){
+  if(templateId==='custom') return;
   // Save chosen template id to sessionStorage so customize.html auto-selects it
   sessionStorage.setItem('cc_preselect_template', templateId);
   window.location.href='customize.html';

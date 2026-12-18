@@ -176,3 +176,25 @@ test('missing deployed order endpoint stops checkout without opening Razorpay', 
   await expect(page.locator('#success-screen')).toBeHidden();
   expect(await page.evaluate(() => window.__gatewayOpened)).toBe(false);
 });
+
+test('custom designs are shown but cannot enter the paid checkout flow', async ({ page }) => {
+  let paymentCalls = 0;
+  await page.route('**/checkout.razorpay.com/**', r => r.fulfill({ status: 200, body: '' }));
+  await page.route('**/api/create-order', r => {
+    paymentCalls++;
+    return r.fulfill({ status: 503, body: 'Unexpected test request' });
+  });
+  await page.goto('/');
+  await expect(page.locator('#custom-pricing').getByRole('button', { name: 'Custom orders not available' })).toBeDisabled();
+  await expect(page.locator('.t-card').filter({ hasText: 'Custom Design' }).getByRole('button', { name: 'Not available' })).toBeDisabled();
+  await page.evaluate(() => sessionStorage.setItem('cc_preselect_template', 'custom'));
+  await page.goto('/customize.html');
+  await expect(page.locator('#tmpl-custom')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('#tmpl-custom')).not.toHaveClass(/selected/);
+  // Exercise a stale custom draft left by the existing editor.
+  await page.evaluate(() => sessionStorage.setItem('cc_checkout_order', JSON.stringify({ template: 'custom', templateFile: null, amount: 500 })));
+  await page.goto('/checkout.html');
+  await expect(page.locator('#pay-btn')).toHaveText('Custom orders not available');
+  await expect(page.locator('#pay-btn')).toBeDisabled();
+  expect(paymentCalls).toBe(0);
+});
