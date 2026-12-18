@@ -1,5 +1,6 @@
 // e2e/publish.spec.js — MOCKED publish/unpublish/delete + 501 honesty.
 const { test, expect } = require('@playwright/test');
+test.beforeEach(({page})=>page.route(/^https:\/\//,r=>r.abort()));
 
 async function paidGenerator(page, available = true) {
   await page.route('**/api/order-status', (r) => r.fulfill({
@@ -32,6 +33,8 @@ test('publish shows a real URL only from server success', async ({ page }) => {
   await expect(page.locator('#publish-url-row')).toBeVisible({ timeout: 10000 });
   await expect(page.locator('#publish-url')).toHaveText('https://example.test/site/s_mock1234');
   await expect(page.locator('#publish-qr')).toHaveCount(0);
+  await expect(page.locator('#publish-exp')).toContainText('Share-link expiry:');
+  await expect(page.locator('#publish-status')).toContainText('Published!');
 });
 
 test('unpublish + delete call the owner endpoints and update UI', async ({ page }) => {
