@@ -313,7 +313,14 @@ function assertKeyEnv() {
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
     return { ok: false, mode, error: 'Payments are not configured.' };
   }
-  const prod = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+  // Vercel builds run with NODE_ENV=production in Preview too. Use the
+  // deployment target first and never allow real payments from a Preview.
+  const vercelEnv = process.env.VERCEL_ENV;
+  if (vercelEnv === 'preview') {
+    if (mode !== 'test') return { ok: false, mode, error: 'Payments are not configured.' };
+    return { ok: true, mode };
+  }
+  const prod = vercelEnv === 'production' || process.env.NODE_ENV === 'production';
   if (prod && mode === 'test' && process.env.ALLOW_TEST_KEYS !== 'true') {
     return { ok: false, mode, error: 'Payments are not configured.' };
   }

@@ -111,6 +111,46 @@ describe('test/prod separation', () => {
     assert.deepEqual(lib.assertKeyEnv(), { ok: true, mode: 'test' });
   });
 
+  it('Vercel Preview is sandbox-only even with NODE_ENV=production', async () => {
+    const create = require('../api/create-order');
+    const previous = { ...process.env };
+    process.env.NODE_ENV = 'production';
+    process.env.VERCEL_ENV = 'preview';
+    delete process.env.ALLOW_TEST_KEYS;
+    try {
+      assert.deepEqual(lib.assertKeyEnv(), { ok: true, mode: 'test' });
+
+      // Preview still refuses non-durable payment state; no SDK call occurs.
+      process.env.ORDERS_BACKEND = 'file';
+      const before = razorpayCalls.length;
+      const sandboxRes = mockRes();
+      await create(mockReq({ body: { templateFile: 't1-luxury-birthday.html' } }), sandboxRes);
+      assert.equal(sandboxRes.statusCode, 503);
+      assert.match(sandboxRes.body.error, /temporarily unavailable/i);
+      assert.equal(razorpayCalls.length, before);
+
+      process.env.RAZORPAY_KEY_ID = 'rzp_live_' + 'preview_fixture';
+      process.env.ALLOW_TEST_KEYS = 'true';
+      assert.deepEqual(lib.assertKeyEnv(), { ok: false, mode: 'live', error: 'Payments are not configured.' });
+      const liveRes = mockRes();
+      await create(mockReq({ body: { templateFile: 't1-luxury-birthday.html' } }), liveRes);
+      assert.equal(liveRes.statusCode, 503);
+      assert.equal(liveRes.body.error, 'Payments are not configured.');
+      assert.equal(razorpayCalls.length, before);
+
+      process.env.RAZORPAY_KEY_ID = 'unknown';
+      assert.equal(lib.assertKeyEnv().ok, false);
+      process.env.RAZORPAY_KEY_ID = previous.RAZORPAY_KEY_ID;
+      delete process.env.RAZORPAY_KEY_SECRET;
+      assert.equal(lib.assertKeyEnv().ok, false);
+    } finally {
+      for (const key of ['NODE_ENV', 'VERCEL_ENV', 'ALLOW_TEST_KEYS', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'ORDERS_BACKEND']) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    }
+  });
+
   it('production refuses test keys and missing keys (fail closed)', async () => {
     const create = require('../api/create-order');
     process.env.VERCEL_ENV = 'production';

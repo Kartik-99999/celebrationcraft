@@ -27,7 +27,7 @@ The four build entries are intentionally explicit. The checkout/order/admin/deli
    `payment.captured`, `payment.failed`, `refund.processed`; copy secret →
    `RAZORPAY_WEBHOOK_SECRET`.
 3. **Rotate** the old test publishable key committed in early git history (pre-2.0 `checkout.html`) — it must not remain active.
-4. Keep `ALLOW_TEST_KEYS=false` in production.
+4. In Vercel, scope **test keys to Preview** and **live keys to Production**; do not share the values across environments. Preview rejects live keys even if `NODE_ENV=production`, and does not need `ALLOW_TEST_KEYS`. Keep `ALLOW_TEST_KEYS=false` in production.
 
 ## 4. WhatsApp (pick one)
 
@@ -41,7 +41,7 @@ The four build entries are intentionally explicit. The checkout/order/admin/deli
 - Run `npm test` and `npm run test:e2e`. The browser tests mock providers and do not prove Vercel serves the new deployment.
 - On the Vercel deployment, verify the Git commit SHA and ensure exactly four Node entries are listed under Functions: `api/_gateway.js`, `api/photo.js`, `api/razorpay-webhook.js`, and `api/site.js`. A green GitHub test run is not proof of deployment; check the Vercel check and the production alias separately. If Vercel reports a rate limit, wait for it to clear before redeploying, then verify the alias points to the new deployment.
 - From a permitted client, run `curl -i https://<deployment-host>/api/create-order`. Expect **405 Method Not Allowed** from the function on this non-mutating GET. A Vercel 404 means the route did not reach the function; inspect the project root, Functions, rewrite configuration and alias before testing payments.
-- Use a separate staging deployment with **Razorpay Test Mode**, isolated storage/database, and `WHATSAPP_MOCK=true`. Confirm the Test Mode badge inside Razorpay before submitting the synthetic payment; do not use a real UPI ID or phone. Keep `ALLOW_TEST_KEYS=false` in production.
+- Use a separate staging deployment with **Razorpay Test Mode**, isolated storage/database, and `WHATSAPP_MOCK=true`. Preview requires a durable shared order store (use an isolated staging Supabase project or separate Upstash Redis); the file fallback stays disabled on Vercel. Do not send WhatsApp delivery unless mock mode is configured. Confirm the Test Mode badge inside Razorpay before submitting the synthetic payment; do not use a real UPI ID or phone. Keep `ALLOW_TEST_KEYS=false` in production.
 - On staging, test order (₹100) → Razorpay Test Mode verification → download/preview → publish → open `/site/<id>` independently → verify mock delivery. Check `audit_logs` and `deliveries` against the test order; revoke the synthetic public link after testing.
 - Before taking real payments, publish approved privacy, refund and terms pages and a verified customer support channel. Do not reinstate placeholder links or an unapproved refund promise.
 
