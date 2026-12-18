@@ -35,6 +35,10 @@ function makeHandler(mode) {
       // flip would leave the HTML directly reachable. Removal failure aborts
       // with 502 (never report revocation we did not perform).
       try {
+        if (mode === 'unpublish' && site.status === 'published') {
+          const ids = await sites.previousPhotoIds(db, site_id);
+          if (sites.validPhotoIds(ids)) await db.storageUpload('photos', sites.photoManifestPath(site_id), Buffer.from(JSON.stringify(ids)), 'application/json');
+        }
         await db.storageRemove('sites', `${site_id}/index.html`);
       } catch (err) {
         console.error(`[site-${mode}] storage revoke failed:`, err && err.message ? err.message : err);
@@ -59,6 +63,7 @@ function makeHandler(mode) {
             try { await db.delEq('photos', 'id', p.id); } catch (_) { /* row already gone */ }
           }
         }
+        await db.storageRemove('photos', sites.photoManifestPath(site_id));
         await db.updateEq('sites', { status: 'deleted', deleted_at: new Date().toISOString() }, 'id', site_id);
       } else {
         await db.updateEq('sites', { status: 'unpublished' }, 'id', site_id);

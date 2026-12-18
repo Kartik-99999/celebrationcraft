@@ -7,6 +7,15 @@
 
 const lib = require('./_lib');
 const store = require('./_orders');
+const db = require('./_db');
+const wa = require('./_wa');
+
+function featuresFor(rec) {
+  const publishing = Boolean(rec.template && rec.template !== 'custom' && db.dbEnabled());
+  const configured = Boolean((process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM)
+    || (process.env.META_WA_TOKEN && process.env.META_PHONE_NUMBER_ID));
+  return { publishing, delivery: publishing && (wa.mockMode() || (process.env.VERCEL_ENV !== 'preview' && rec.mode === 'live' && configured)) };
+}
 
 module.exports = async function handler(req, res) {
   lib.setCors(res, req);
@@ -28,7 +37,7 @@ module.exports = async function handler(req, res) {
           : await store.findByRzpOrderId(tok.order_id);
         // Token alone is not enough: store must still say paid (covers refunds).
         if (rec && rec.status === 'paid' && rec.payment_id && rec.payment_id === tok.payment_id) {
-          return res.status(200).json({ paid: true, status: 'paid', order_id: tok.order_id, mode: rec.mode || null });
+          return res.status(200).json({ paid: true, status: 'paid', order_id: tok.order_id, mode: rec.mode || null, features:featuresFor(rec) });
         }
         return res.status(200).json({ paid: false, status: rec ? rec.status : 'unknown' });
       }

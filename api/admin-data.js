@@ -83,7 +83,7 @@ function health() {
   return {
     ok: true,
     db: db.dbEnabled(),
-    upstash: Boolean(process.env.UPSTASH_REDIS_REST_URL),
+    upstash: Boolean(lib.redisRestConfig()),
     razorpay: lib.activeKeyMode(),
     whatsapp: process.env.TWILIO_ACCOUNT_SID ? 'twilio' : process.env.META_WA_TOKEN ? 'meta' : process.env.WHATSAPP_MOCK === 'true' ? 'mock' : 'none',
     time: new Date().toISOString(),

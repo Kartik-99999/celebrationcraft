@@ -139,6 +139,63 @@
     };
   }
 
+  // With no animation CDN, apply end states and still run interaction callbacks.
+  // This intentionally implements only the small set used by our templates.
+  function staticAnimations(win) {
+    if (win.gsap && win.ScrollTrigger) return;
+    var doc = win.document;
+    function targets(value) {
+      if (typeof value === 'string') return Array.from(doc.querySelectorAll(value));
+      if (value && !value.nodeType && typeof value.length === 'number') return Array.from(value);
+      return value ? [value] : [];
+    }
+    function apply(target, props) {
+      targets(target).forEach(function (el) {
+        if (el.style) {
+          ['opacity', 'filter', 'width', 'height', 'color', 'backgroundColor', 'visibility'].forEach(function (key) {
+            if (props[key] != null) el.style[key] = props[key];
+          });
+          if (props.autoAlpha != null) {
+            el.style.opacity = props.autoAlpha;
+            el.style.visibility = props.autoAlpha ? 'visible' : 'hidden';
+          }
+        } else {
+          Object.keys(props).forEach(function (key) {
+            if (Object.hasOwn(el, key) && typeof props[key] === 'number') el[key] = props[key];
+          });
+        }
+      });
+      var scope = {targets: function () { return targets(target); }};
+      if (typeof props.onUpdate === 'function') props.onUpdate.call(scope);
+      if (typeof props.onComplete === 'function') win.queueMicrotask(function () { props.onComplete.call(scope); });
+    }
+    var api = {
+      registerPlugin: function () {},
+      killTweensOf: function () {},
+      utils: {toArray: targets},
+      getProperty: function (value, key) {
+        var el = targets(value)[0];
+        return el && el.style ? (parseFloat(win.getComputedStyle(el)[key]) || 0) : 0;
+      },
+      to: function (target, props) { apply(target, props); return api; },
+      from: function () { return api; },
+      fromTo: function (target, initial, final) { apply(target, final); return api; },
+      timeline: function () { return api; }
+    };
+    win.gsap = api;
+    win.ScrollTrigger = {create:function (options) {
+      if (typeof options.onEnter === 'function') win.queueMicrotask(function () { options.onEnter({progress:1}); });
+      return {kill:function () {}};
+    }};
+  }
+
+  function prepareStandalone(html) {
+    var rendered = String(html).replace(/<script\b[^>]*\bsrc=["']https:\/\/vercel\.live\/_next-live\/feedback\/feedback\.js["'][^>]*>\s*<\/script>/gi, '');
+    if (!rendered.includes('gsap.registerPlugin') || rendered.includes('data-cc-offline-animations')) return rendered;
+    var boot = '<script data-cc-offline-animations>(' + staticAnimations.toString() + ')(window);</' + 'script>';
+    return rendered.replace(/<\/head>/i, function (tag) { return boot + tag; });
+  }
+
   // ── Render + placeholder detection ──────────────────────────────────
   function render(html, vars) {
     var out = String(html);
@@ -146,7 +203,7 @@
     for (var i = 0; i < keys.length; i++) {
       out = out.split(keys[i]).join(vars[keys[i]]);
     }
-    return out;
+    return prepareStandalone(out);
   }
 
   var PLACEHOLDER_RE = /\{\{[A-Z0-9_]+\}\}/g;
@@ -176,6 +233,7 @@
     buildPhotoGrid: buildPhotoGrid,
     buildVars: buildVars,
     render: render,
+    prepareStandalone: prepareStandalone,
     detectPlaceholders: detectPlaceholders,
     isAllowedTemplateFile: isAllowedTemplateFile
   };

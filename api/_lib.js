@@ -89,7 +89,7 @@ function serverError(res, err, publicMessage) {
 
 // ── Rate limiting: L1 in-memory + L2 distributed (Upstash) ────────────
 // Keyed per endpoint + client IP. L1 always runs (fast, per-instance).
-// When UPSTASH_* is configured, L2 enforces the same budget GLOBALLY via an
+// When writable Redis REST credentials are configured, L2 enforces the same budget GLOBALLY via an
 // atomic INCR on a fixed-window key, so N serverless instances share one
 // quota instead of N× the budget. L2 outage degrades to L1-only (logged);
 // L1 still bounds per-instance abuse. Returns {ok} / sends 429.
@@ -111,13 +111,21 @@ function rateLimit(key, maxHits, windowMs) {
   }
   return { ok: true };
 }
-function _rateLimitStore() {
-  return process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-    ? { url: String(process.env.UPSTASH_REDIS_REST_URL).replace(/\/+$/, ''), token: process.env.UPSTASH_REDIS_REST_TOKEN }
-    : null;
+// Use only complete writable pairs. Vercel integrations can provide
+// KV_REST_API_* instead of UPSTASH_REDIS_REST_*; never cross the pairs or
+// accept the integration's KV_REST_API_READ_ONLY_TOKEN for stateful calls.
+function redisRestConfig(env = process.env) {
+  const pair = (url, token) => {
+    const base = typeof url === 'string' ? url.trim().replace(/\/+$/, '') : '';
+    return base && typeof token === 'string' && token.trim()
+      ? { url: base, token: token.trim() }
+      : null;
+  };
+  return pair(env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN)
+    || pair(env.KV_REST_API_URL, env.KV_REST_API_TOKEN);
 }
 async function rateLimitGlobal(key, maxHits, windowMs) {
-  const cfg = _rateLimitStore();
+  const cfg = redisRestConfig();
   if (!cfg) return { ok: true, distributed: false };
   const windowIdx = Math.floor(Date.now() / windowMs);
   const rkey = `cc:rl:${key}:${windowIdx}`;
@@ -313,7 +321,14 @@ function assertKeyEnv() {
   if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
     return { ok: false, mode, error: 'Payments are not configured.' };
   }
-  const prod = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+  // Vercel builds run with NODE_ENV=production in Preview too. Use the
+  // deployment target first and never allow real payments from a Preview.
+  const vercelEnv = process.env.VERCEL_ENV;
+  if (vercelEnv === 'preview') {
+    if (mode !== 'test') return { ok: false, mode, error: 'Payments are not configured.' };
+    return { ok: true, mode };
+  }
+  const prod = vercelEnv === 'production' || process.env.NODE_ENV === 'production';
   if (prod && mode === 'test' && process.env.ALLOW_TEST_KEYS !== 'true') {
     return { ok: false, mode, error: 'Payments are not configured.' };
   }
@@ -397,7 +412,7 @@ module.exports = {
   basePriceFor, discountFor,
   isStr, isDigits, isEmail, isHex, isRzpId,
   setCors, allowedOrigin, fail, serverError,
-  rateLimit, rateLimitGlobal, enforceRateLimit, clientIp,
+  redisRestConfig, rateLimit, rateLimitGlobal, enforceRateLimit, clientIp,
   adminConfigured, verifyAdminCredentials, adminHashNeedsUpgrade, mintAdminToken, verifyAdminToken,
   hashPasswordScrypt, verifyPasswordHash, adminTokenVersion,
   requireAdmin, bearerToken, timingSafeEq, sha256Hex, ADMIN_SESSION_TTL_MS,

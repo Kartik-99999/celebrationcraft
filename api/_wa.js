@@ -1,5 +1,5 @@
 // api/_wa.js — shared WhatsApp provider sender (zero deps, Node 18+).
-// Twilio -> Meta Cloud -> mock (test mode) -> manual wa.me fallback.
+// Explicit mock -> Preview block -> Twilio -> Meta -> manual fallback.
 // Used by api/send-whatsapp.js (immediate admin send) and
 // api/delivery-run.js (queued customer sends). Never throws.
 'use strict';
@@ -38,6 +38,10 @@ function mockMode() {
 
 // { ok, provider, providerMsgId, error, fallbackUrl }
 async function sendViaProviders(toDigits, message) {
+  if (mockMode()) return { ok:true, provider:'mock', providerMsgId:`mock-${crypto.randomUUID()}` };
+  if (process.env.VERCEL_ENV === 'preview') {
+    return { ok:false, provider:'none', error:'Real WhatsApp delivery is disabled in Preview.' };
+  }
   if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_WHATSAPP_FROM) {
     try {
       const sid = process.env.TWILIO_ACCOUNT_SID;
@@ -84,9 +88,6 @@ async function sendViaProviders(toDigits, message) {
     } catch (err) {
       return { ok: false, provider: 'meta', error: `meta: ${(err && err.message) || 'network error'}`.slice(0, 200) };
     }
-  }
-  if (mockMode()) {
-    return { ok: true, provider: 'mock', providerMsgId: `mock-${crypto.randomUUID()}` };
   }
   return {
     ok: false, provider: 'none',

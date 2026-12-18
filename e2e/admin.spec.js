@@ -1,5 +1,6 @@
 // e2e/admin.spec.js — MOCKED admin auth + dashboard source labelling.
 const { test, expect } = require('@playwright/test');
+test.beforeEach(({page})=>page.route('**/cdnjs.cloudflare.com/**',r=>r.abort()));
 
 test('admin login success shows live dashboard; bad creds rejected', async ({ page }) => {
   await page.route('**/api/admin-login', (r) => {

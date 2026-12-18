@@ -250,18 +250,23 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
     <div class="success-order-box" id="success-order-box"></div>
 
 
+    <p id="paid-storage-notice" role="status" hidden></p>
     <div class="success-actions">
       <button class="success-action-btn outline" onclick="window.location.href='index.html'">← Back to Home</button>
-      <button class="success-action-btn blue" onclick="window.location.href='generator.html'">Open Generator →</button>
+      <button id="open-generator-btn" class="success-action-btn blue" onclick="window.location.href='generator.html'">Open Generator →</button>
     </div>
 
     <div style="margin-top:1.5rem;padding:.85rem;background:rgba(59,130,246,.06);border:1px solid rgba(96,165,250,.15);border-radius:var(--r2);font-size:.72rem;color:var(--muted);line-height:1.7;text-align:left">
       <strong style="color:var(--blue-b)">What happens next?</strong><br>
       1. Preview or download your site in the generator<br>
-      2. Publish it to make a shareable link and view its expiry<br>
-      3. Share it yourself or request WhatsApp delivery
+      2. Share the downloaded HTML file. Online publishing depends on availability.
     </div>
   </div>
+</div>
+
+<div id="verification-pending" role="status" hidden style="position:fixed;bottom:1rem;left:1rem;right:1rem;z-index:9998;padding:1rem;background:var(--bg);border:1px solid var(--blue-b);border-radius:1rem;">
+  <p id="verification-message">Payment confirmation is pending. Keep this tab open and do not pay again.</p>
+  <button id="retry-verification" class="retry-btn" type="button" onclick="retryVerification()">Check payment again</button>
 </div>
 
 <!-- ══ FAIL SCREEN ══ -->
@@ -316,18 +321,18 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
         <div class="form-section-title"><div class="sec-num">1</div>Contact Details</div>
         <div class="form-grid">
           <div class="field">
-            <label>Full Name</label>
+            <label for="f-fullname">Full Name</label>
             <input type="text" id="f-fullname" placeholder="Kartik Bhardwaj" oninput="validateField(this)"/>
           </div>
           <div class="field">
-            <label>Email Address</label>
+            <label for="f-email">Email Address</label>
             <input type="email" id="f-email" placeholder="kartik@gmail.com" oninput="validateEmail(this)"/>
             <div class="field-hint">Used for your Razorpay checkout details</div>
           </div>
         </div>
         <div class="form-grid" style="margin-top:.9rem">
           <div class="field">
-            <label>WhatsApp Number</label>
+            <label for="f-phone">WhatsApp Number (optional)</label>
             <div class="phone-wrap">
               <input class="phone-code" value="+91" readonly/>
               <input type="tel" id="f-phone" placeholder="98765 43210" maxlength="10" oninput="validatePhone(this)"/>
@@ -335,7 +340,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
             <div class="field-hint">Used if you request WhatsApp delivery after publishing</div>
           </div>
           <div class="field">
-            <label>State</label>
+            <label for="f-state">State</label>
             <select id="f-state">
               <option value="">Select state</option>
               <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option>
@@ -411,12 +416,12 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
         <!-- UPI -->
         <div class="pay-panel active" id="panel-upi">
           <div class="field">
-            <label>UPI ID</label>
+            <label for="f-upi">UPI ID</label>
             <div class="upi-validate">
               <input type="text" id="f-upi" placeholder="yourname@upi" oninput="resetUPIValidation()"/>
-              <button class="validate-btn" onclick="validateUPI()">Verify</button>
+              <button class="validate-btn" onclick="validateUPI()">Check format</button>
             </div>
-            <div class="field-hint" id="upi-status">Enter your UPI ID and click Verify</div>
+            <div class="field-hint" id="upi-status">Optional format check. Choose and confirm the payment method in Razorpay.</div>
           </div>
           <div style="margin-top:.8rem;display:flex;gap:.5rem;flex-wrap:wrap">
             <span style="font-size:.68rem;color:var(--muted2)">Popular:</span>
@@ -434,7 +439,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
         <!-- NET BANKING -->
         <div class="pay-panel" id="panel-netbank">
           <div class="field">
-            <label>Select Bank</label>
+            <label for="f-bank">Select Bank</label>
             <select id="f-bank">
               <option value="">Choose your bank</option>
               <option>State Bank of India</option>
@@ -450,7 +455,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
             </select>
           </div>
           <div style="margin-top:.7rem;padding:.7rem;background:rgba(245,158,11,.05);border:1px solid rgba(245,158,11,.15);border-radius:var(--r);font-size:.72rem;color:var(--muted);">
-            ℹ️ You'll be redirected to your bank's secure page to complete payment.
+            ℹ️ Choose the bank in Razorpay; this selection does not start a payment.
           </div>
         </div>
 
@@ -762,7 +767,7 @@ function setPayTab(tab, btn){
 // ════ UPI ════
 function setUPI(id){ document.getElementById('f-upi').value = id; resetUPIValidation(); }
 function resetUPIValidation(){
-  document.getElementById('upi-status').textContent = 'Enter your UPI ID and click Verify';
+  document.getElementById('upi-status').textContent = 'Optional format check. Choose and confirm the payment method in Razorpay.';
   document.getElementById('upi-status').style.color = '';
 }
 function validateUPI(){
@@ -775,7 +780,7 @@ function validateUPI(){
     return;
   }
   // Honest format-only check. Real UPI authorization happens in Razorpay.
-  status.textContent = '✓ Format looks OK — you will confirm in Razorpay';
+  status.textContent = '✓ Format looks OK. This does not verify the UPI ID.';
   status.style.color = 'var(--green-b)';
 }
 
@@ -793,15 +798,8 @@ function validateForm(){
 
   if(!name){ toast('Please enter your full name','error'); document.getElementById('f-fullname').focus(); return false; }
   if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ toast('Please enter a valid email','error'); document.getElementById('f-email').focus(); return false; }
-  if(!phone || phone.length !== 10){ toast('Please enter a valid 10-digit WhatsApp number','error'); document.getElementById('f-phone').focus(); return false; }
+  if(phone && !/^\d{10}$/.test(phone)){ toast('Please enter a valid 10-digit WhatsApp number','error'); document.getElementById('f-phone').focus(); return false; }
 
-  if(activePayTab === 'upi'){
-    const upi = document.getElementById('f-upi').value.trim();
-    if(!upi){ toast('Please enter your UPI ID','error'); document.getElementById('f-upi').focus(); return false; }
-  }
-  if(activePayTab === 'netbank'){
-    if(!document.getElementById('f-bank').value){ toast('Please select your bank','error'); return false; }
-  }
   return true;
 }
 
@@ -810,11 +808,12 @@ function validateForm(){
 // payment is verified via /api/verify-payment before anything is marked paid.
 // There is NO client-side fallback — API failure fails loudly.
 async function initPayment(){
-  if(isCustomOrder() || !validateForm()) return;
+  if(pendingVerification || isCustomOrder() || !validateForm()) return;
 
   const name   = document.getElementById('f-fullname').value.trim().slice(0,120);
   const email  = document.getElementById('f-email').value.trim().slice(0,254);
-  const phone  = '+91' + document.getElementById('f-phone').value.trim();
+  const digits = document.getElementById('f-phone').value.trim();
+  const phone = digits ? '+91' + digits : '';
 
   document.getElementById('pay-loading').classList.add('show');
 
@@ -862,6 +861,7 @@ async function initPayment(){
     return;
   }
 
+  // The hosted Razorpay flow controls payment method and any top-up contact prompt.
   const amount = serverOrder.amount / 100; // server-authoritative rupees
 
   const options = {
@@ -871,7 +871,7 @@ async function initPayment(){
     order_id: serverOrder.order_id,
     name: 'CelebrationCraft',
     description: (ORDER.templateName || 'Celebration Site') + ' · ₹' + amount,
-    prefill: { name, email, contact: phone },
+    prefill: { name, email, ...(phone ? {contact:phone} : {}) },
     theme: { color: /^#[0-9a-fA-F]{6}$/.test(ORDER.color || '') ? ORDER.color : '#3B82F6' },
 
     handler: function(response){
@@ -932,9 +932,9 @@ async function claimFreeOrder(data, ctx){
       toast(claim.error || 'Free order claim failed. Please try again.', 'error');
       return;
     }
-    try{ sessionStorage.setItem('cc_entitlement', claim.entitlement || ''); }catch(e){}
     window.__ccIdemKey = null; // order complete — next attempt gets a fresh key
     onPaymentSuccess({
+      entitlement: claim.entitlement,
       razorpay_payment_id: claim.payment_id,
       razorpay_order_id: claim.order_id,
       customer_name: ctx.name,
@@ -954,8 +954,20 @@ async function claimFreeOrder(data, ctx){
   }
 }
 
+// Retrying verification never opens a new Razorpay checkout or pays again.
+let pendingVerification = null;
+function retryVerification(){
+  if(pendingVerification) void verifyAndComplete(pendingVerification.response, pendingVerification.ctx);
+}
+function setVerificationPending(show){
+  document.getElementById('verification-pending').hidden = !show;
+  document.getElementById('pay-btn').disabled = show;
+}
 // Verify signature server-side; only then build the paid order.
 async function verifyAndComplete(response, ctx){
+  pendingVerification = {response,ctx};
+  setVerificationPending(true);
+  document.getElementById('retry-verification').disabled = true;
   document.getElementById('pay-loading').classList.add('show');
   try{
     const resp = await fetch('/api/verify-payment', {
@@ -970,12 +982,16 @@ async function verifyAndComplete(response, ctx){
     const data = await resp.json().catch(()=>({}));
     document.getElementById('pay-loading').classList.remove('show');
     if(!resp.ok || !data.verified){
-      toast(data.error || 'Payment verification failed. Contact support if money was deducted.', 'error');
+      document.getElementById('verification-message').textContent =
+        'Payment is not confirmed. Keep this tab open and check it again instead of paying again.';
+      toast(data.error || 'Payment is not confirmed yet.', 'error');
       return;
     }
-    try{ sessionStorage.setItem('cc_entitlement', data.entitlement || ''); }catch(e){}
+    pendingVerification = null;
+    setVerificationPending(false);
     window.__ccIdemKey = null; // order complete — next attempt gets a fresh key
     onPaymentSuccess({
+      entitlement: data.entitlement,
       razorpay_payment_id: data.payment_id,
       razorpay_order_id: data.order_id,
       customer_name: ctx.name,
@@ -991,7 +1007,9 @@ async function verifyAndComplete(response, ctx){
   } catch(e){
     console.warn('verify-payment failed:', e);
     document.getElementById('pay-loading').classList.remove('show');
-    toast('Verification unavailable. Contact support if money was deducted.', 'error');
+    toast('Verification unavailable. Use Check payment again.', 'error');
+  } finally {
+    document.getElementById('retry-verification').disabled = false;
   }
 }
 
@@ -1039,16 +1057,30 @@ function onPaymentSuccess(data){
     date:           new Date().toISOString(),
   };
 
-  // 2. Save to localStorage (admin dashboard) + sessionStorage (generator)
-  saveOrder({...order, photoUrls:[]}); // admin — no photos (too large)
-  // Save order without photos (keep sessionStorage small)
+  // The local cache is optional; a quota error must not hide payment success.
+  saveOrder(order);
   const orderNoPhotos = {...order, photoUrls:[]};
-  sessionStorage.setItem('cc_last_order', JSON.stringify(orderNoPhotos));
-  sessionStorage.setItem('cc_checkout_order', JSON.stringify(orderNoPhotos));
-  // Photos already in cc_photo_urls from customize.html — generator reads them there
-
-  // 3. Show success screen
-  showSuccess(order);
+  let ready = false;
+  try {
+    sessionStorage.setItem('cc_last_order', JSON.stringify(orderNoPhotos));
+    sessionStorage.setItem('cc_entitlement', data.entitlement || '');
+    ready = Boolean(data.entitlement);
+  } catch(e) { /* preserve the verified payment screen */ }
+  showSuccess(order, ready);
+  if(!ready){
+    const notice = document.getElementById('paid-storage-notice');
+    notice.textContent = 'Payment verified, but this browser could not save the generator session. Keep this tab open, free browser storage, then retry preparing the generator.';
+    notice.hidden = false;
+    const button = document.getElementById('open-generator-btn');
+    button.textContent = 'Retry preparing generator';
+    button.onclick = () => {
+      try {
+        sessionStorage.setItem('cc_last_order', JSON.stringify(orderNoPhotos));
+        sessionStorage.setItem('cc_entitlement', data.entitlement || '');
+        if(data.entitlement) window.location.href = 'generator.html';
+      } catch(e){ toast('The browser still cannot save this session.', 'error'); }
+    };
+  }
 
   // 4. Launch confetti
   launchConfetti();
@@ -1070,15 +1102,16 @@ function retryPayment(){
 
 // ════ SAVE ORDER ════
 function saveOrder(order){
-  const orders = JSON.parse(localStorage.getItem('cc_orders') || '[]');
-  orders.unshift(order);
-  localStorage.setItem('cc_orders', JSON.stringify(orders));
-  // Also save last order for WhatsApp delivery
-  sessionStorage.setItem('cc_last_order', JSON.stringify(order));
+  try {
+    const orders = JSON.parse(localStorage.getItem('cc_orders') || '[]');
+    const {customer_email,whatsapp,photoUrls,message,...summary} = order;
+    const recent = Array.isArray(orders) ? orders : [];
+    localStorage.setItem('cc_orders', JSON.stringify([summary, ...recent.filter(o=>o.id !== order.id)].slice(0,30)));
+  } catch(e) { /* best effort, not authoritative */ }
 }
 
 // ════ SUCCESS SCREEN ════
-function showSuccess(order){
+function showSuccess(order, ready){
   document.getElementById('success-order-id').textContent = 'Order ID: ' + order.id;
   document.getElementById('success-order-box').innerHTML = `
     <div class="success-order-row"><span class="lbl">Customer</span><span class="val">${esc(order.customer_name || order.name)}</span></div>
@@ -1095,7 +1128,7 @@ function showSuccess(order){
   window.gsap?.from('.success-box', { opacity:0, y:30, duration:.8, ease:'power3.out', delay:.2 });
 
   // Auto-redirect to generator after 2.5s
-  setTimeout(()=>{ window.location.href = 'generator.html'; }, 2500);
+  if(ready) setTimeout(()=>{ window.location.href = 'generator.html'; }, 2500);
 }
 
 // ════ CONFETTI ════

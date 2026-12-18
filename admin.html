@@ -1124,10 +1124,14 @@ async function attemptLogin() {
       document.getElementById('login-pass').value = '';
       btn.textContent = '✓ Access Granted';
       btn.style.background = 'linear-gradient(135deg,#10B981,#059669)';
-      gsap.to('#login-screen', {
-        opacity: 0, scale: 1.04, duration: 0.5, ease: 'power3.in',
-        onComplete: showDashboard
-      });
+      if(window.gsap) {
+        window.gsap.to('#login-screen', {
+          opacity: 0, scale: 1.04, duration: 0.5, ease: 'power3.in',
+          onComplete: () => showDashboard()
+        });
+      } else {
+        await showDashboard(false);
+      }
       return;
     }
 
@@ -1202,7 +1206,7 @@ async function showDashboard(animate = true) {
   await loadLiveData();
   renderDashboard();
   if (animate) {
-    gsap.from('#dashboard-wrap', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
+    window.gsap?.from('#dashboard-wrap', { opacity: 0, y: 20, duration: 0.6, ease: 'power3.out' });
   }
 }
 

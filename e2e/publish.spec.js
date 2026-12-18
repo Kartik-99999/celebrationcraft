@@ -1,10 +1,11 @@
 // e2e/publish.spec.js — MOCKED publish/unpublish/delete + 501 honesty.
 const { test, expect } = require('@playwright/test');
+test.beforeEach(({page})=>page.route(/^https:\/\//,r=>r.abort()));
 
-async function paidGenerator(page) {
+async function paidGenerator(page, available = true) {
   await page.route('**/api/order-status', (r) => r.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ paid: true, status: 'paid' }),
+    body: JSON.stringify({ paid: true, status: 'paid', features:{publishing:available,delivery:available} }),
   }));
   await page.addInitScript(() => {
     sessionStorage.setItem('cc_last_order', JSON.stringify({
@@ -31,7 +32,9 @@ test('publish shows a real URL only from server success', async ({ page }) => {
   await page.click('#publish-btn');
   await expect(page.locator('#publish-url-row')).toBeVisible({ timeout: 10000 });
   await expect(page.locator('#publish-url')).toHaveText('https://example.test/site/s_mock1234');
-  await expect(page.locator('#publish-qr')).toBeVisible();
+  await expect(page.locator('#publish-qr')).toHaveCount(0);
+  await expect(page.locator('#publish-exp')).toContainText('Share-link expiry:');
+  await expect(page.locator('#publish-status')).toContainText('Published!');
 });
 
 test('unpublish + delete call the owner endpoints and update UI', async ({ page }) => {
@@ -62,4 +65,11 @@ test('unconfigured publishing fails honestly (no fake URL)', async ({ page }) =>
   await page.click('#publish-btn');
   await expect(page.locator('#publish-status')).toContainText('not configured', { timeout: 10000 });
   await expect(page.locator('#publish-url-row')).toBeHidden();
+});
+
+test('download-only mode does not offer unavailable publishing or delivery', async ({page}) => {
+  await paidGenerator(page, false);
+  await expect(page.locator('#dl-btn')).toBeVisible();
+  await expect(page.locator('#publish-card')).toBeHidden();
+  await expect(page.locator('#delivery-card')).toBeHidden();
 });

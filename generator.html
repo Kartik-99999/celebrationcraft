@@ -219,22 +219,19 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
       <button class="dl-btn" id="dl-btn" onclick="downloadSite()">↓ Download</button>
     </div>
     <div style="font-size:.7rem;color:var(--muted);line-height:1.6;margin-top:.3rem">
-      📁 Put the <strong style="color:var(--text)">HTML file</strong> and your <strong style="color:var(--text)">photos folder</strong> in the same directory to view locally.
+      📁 Your uploaded photos are embedded in the HTML file. Open the downloaded file directly.
     </div>
   </div>
 
   <!-- PUBLISH CARD -->
-  <div class="download-card" id="publish-card">
+  <div class="download-card" id="publish-card" hidden>
     <div class="download-card-title">Publish online <span style="font-weight:400;color:var(--muted)">— get a shareable link</span></div>
     <div id="publish-status" style="font-size:.78rem;color:var(--muted);line-height:1.6">Not published yet. Publishing uploads this exact design to your own public link.</div>
     <div id="publish-url-row" style="display:none;margin-top:.6rem;gap:.5rem;align-items:center;flex-wrap:wrap">
       <a id="publish-url" href="#" target="_blank" rel="noopener" style="color:var(--blue-b);font-size:.8rem;word-break:break-all"></a>
       <button class="dl-btn" onclick="copyPublishUrl()">Copy</button>
+      <span id="publish-exp" style="font-size:.72rem;color:var(--muted)"></span>
       <button class="dl-btn" onclick="document.getElementById('publish-url').click()">Open</button>
-    </div>
-    <div id="publish-qr-row" style="display:none;margin-top:.6rem;align-items:center;gap:.8rem">
-      <img id="publish-qr" alt="QR code for your celebration page" width="120" height="120" style="border-radius:8px;background:#fff" loading="lazy">
-      <div style="font-size:.72rem;color:var(--muted);line-height:1.6">Scan to open on another device.<br><span id="publish-exp"></span></div>
     </div>
     <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap">
       <button class="dl-btn" id="publish-btn" onclick="publishSite()">Publish website</button>
@@ -244,7 +241,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
   </div>
 
   <!-- DELIVERY CARD -->
-  <div class="download-card" id="delivery-card">
+  <div class="download-card" id="delivery-card" hidden>
     <div class="download-card-title">WhatsApp delivery</div>
     <div id="delivery-status" style="font-size:.78rem;color:var(--muted);line-height:1.6">Automatic delivery sends your link from our number. Manual sharing below always works.</div>
     <div style="display:flex;gap:.5rem;margin-top:.7rem;flex-wrap:wrap">
@@ -397,14 +394,19 @@ function runSteps(){
       body: JSON.stringify({ order_id: last.id || '', payment_id: last.payment_id || '', entitlement }),
     });
     const data = await resp.json().catch(()=>({}));
-    paid = !!(resp.ok && data && data.paid === true);
+    paid = Boolean(resp.ok && data && data.paid === true);
+    if(paid){
+      for(const [id,available] of [['publish-card',data.features?.publishing],['delivery-card',data.features?.delivery]]){
+        document.getElementById(id).hidden = available !== true;
+      }
+    }
   } catch(e){ paid = false; }
   if(paid){ setTimeout(runSteps, 500); return; }
   document.body.innerHTML =
     '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#080A0E;color:#F1F5F9;font-family:sans-serif;padding:2rem;text-align:center">'
     + '<div style="max-width:420px"><div style="font-size:3rem;margin-bottom:1rem">🔐</div>'
     + '<h1 style="font-size:1.4rem;margin-bottom:.6rem">Payment required</h1>'
-    + '<p style="color:rgba(241,245,249,.55);font-size:.9rem;line-height:1.7;margin-bottom:1.6rem">We could not confirm a paid order for this session. If you already paid, please wait a moment and refresh — or contact support.</p>'
+    + '<p style="color:rgba(241,245,249,.55);font-size:.9rem;line-height:1.7;margin-bottom:1.6rem">We could not confirm a paid order for this session. If you already paid, reopen this page in the same browser tab and try refreshing. Do not pay again.</p>'
     + '<a href="checkout.html" style="display:inline-block;padding:.75rem 2rem;background:linear-gradient(135deg,#3B82F6,#8B5CF6);color:#fff;border-radius:100px;text-decoration:none;font-weight:600;font-size:.88rem">Go to Checkout</a></div></div>';
 })();
 
@@ -448,6 +450,8 @@ async function generateSiteHTML(){
     } else {
       html = CCEngine.render(html, vars);
     }
+
+    html = CCEngine.prepareStandalone(html);
 
     // Fail closed: no short/placeholder-leaking output may reach "success".
     const leftover = CCEngine.detectPlaceholders(html);
@@ -619,11 +623,9 @@ function showSuccess(){
   // allow-scripts lets the template animate; omitting the same-origin token
   // blocks access to parent DOM, storage, and cookies.
   iframe.setAttribute('sandbox','allow-scripts');
-  pc.appendChild(iframe);
-  try {
-    const doc=iframe.contentDocument||iframe.contentWindow.document;
-    doc.open();doc.write(generatedHTML);doc.close();
-  } catch(e){}
+  iframe.title = "Generated celebration preview";
+  iframe.srcdoc = generatedHTML;
+  pc.replaceChildren(iframe);
 
   launchConfetti();
   toast('Your site is ready! 🎉','success');
@@ -657,7 +659,7 @@ function updateOrderStatus(){
 function sendWhatsApp(){
   const num=(ORDER.whatsapp||'').replace(/\D/g,'');
   if(!num){toast('No WhatsApp number found','error');return;}
-  const msg=encodeURIComponent(`🎉 Hi!\n\nYour CelebrationCraft website for *${ORDER.name}* is ready! 🎊\n\nTemplate: ${ORDER.templateName||ORDER.template}\nOrder: ${ORDER.id}\n\n📎 Your HTML file is attached with this message — open it in any browser, no internet needed.\n\n— CelebrationCraft Team 💙`);
+  const msg=encodeURIComponent(`🎉 Hi!\n\nYour CelebrationCraft website for *${ORDER.name}* is ready! 🎊\n\nTemplate: ${ORDER.templateName||ORDER.template}\nOrder: ${ORDER.id}\n\n📎 Attach the downloaded HTML file before sending. It can be opened offline.\n\n— CelebrationCraft Team 💙`);
   window.open(`https://wa.me/${num}?text=${msg}`,'_blank');
   updateOrderStatus();
   toast('WhatsApp opened!','success');
@@ -681,18 +683,20 @@ function entitlement(){ try{return sessionStorage.getItem('cc_entitlement')||'';
 function setPubStatus(msg){ const el=document.getElementById('publish-status'); if(el) el.textContent=msg; }
 
 async function uploadLocalPhotos(ent){
-  const urls = ORDER.photoUrls || ORDER.photos || [];
+  const urls = Array.isArray(ORDER.photoUrls) ? ORDER.photoUrls : [];
+  if(urls.length>21) throw new Error('Online publishing supports up to 21 photos. Your download still works.');
   const ids = [];
-  for(const u of urls.slice(0,12)){
-    if(typeof u!=='string' || !u.startsWith('data:image/')) continue;
+  for(const u of urls){
+    if(typeof u!=='string' || !u.startsWith('data:image/')) throw new Error('A photo could not be read. Your download still works.');
     const m = u.match(/^data:(image\/jpeg|image\/png|image\/webp);base64,(.+)$/);
-    if(!m) continue;
-    try{
+    if(!m) throw new Error('A photo is not a supported format. Your download still works.');
+    {
       const r = await fetch('/api/upload-photo',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({entitlement:ent,filename:'photo',content_type:m[1],data_base64:m[2]})});
       const j = await r.json().catch(()=>({}));
-      if(r.ok && j.photo_id) ids.push(j.photo_id);
-    }catch(e){/* keep local copy; publish continues without this photo */}
+      if(!r.ok || !j.photo_id) throw new Error(j.error || 'A photo failed to upload. Your download still works.');
+      ids.push(j.photo_id);
+    }
   }
   return ids;
 }
@@ -708,7 +712,7 @@ async function publishSite(){
     const payload={entitlement:ent,
       data:{name:ORDER.name,tagline:ORDER.tagline,message:ORDER.message,from:ORDER.from,
         occasion:ORDER.occasion,color:ORDER.color,age:ORDER.age,photoCount:(ORDER.photoUrls||[]).length},
-      ...(photoIds&&photoIds.length?{photo_ids:photoIds}:{}),
+      ...(photoIds ? {photo_ids:photoIds} : {}),
       ...(PUBLISHED?{site_id:PUBLISHED.site_id}:{})};
     const r=await fetch('/api/publish-site',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const j=await r.json().catch(()=>({}));
@@ -716,16 +720,13 @@ async function publishSite(){
     PUBLISHED={site_id:j.site_id,url:j.url,expires_at:j.expires_at};
     const a=document.getElementById('publish-url'); a.href=j.url; a.textContent=j.url;
     document.getElementById('publish-url-row').style.display='flex';
-    const qr=document.getElementById('publish-qr');
-    qr.src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(j.url);
-    document.getElementById('publish-qr-row').style.display='flex';
-    document.getElementById('publish-exp').textContent='Link valid until '+new Date(j.expires_at).toLocaleDateString('en-IN');
+    document.getElementById('publish-exp').textContent='Share-link expiry: '+new Date(j.expires_at).toLocaleDateString('en-IN');
     document.getElementById('unpublish-btn').style.display='';
     document.getElementById('delete-site-btn').style.display='';
     btn.textContent='Republish (update link)';
     setPubStatus('Published! Anyone with the link can open your site.');
     toast('Published! 🎉','success');
-  }catch(e){ setPubStatus('Network error. Your download still works.'); toast('Publishing failed','error'); }
+  }catch(e){ setPubStatus(e.message || 'Publishing failed. Your download still works.'); toast('Publishing failed','error'); }
   finally{ btn.disabled=false; if(btn.textContent==='Publishing…')btn.textContent='Publish website'; }
 }
 function copyPublishUrl(){
@@ -746,7 +747,6 @@ async function deleteSite(){
     body:JSON.stringify({entitlement:entitlement(),site_id:PUBLISHED.site_id})});
   const j=await r.json().catch(()=>({}));
   if(r.ok){ PUBLISHED=null; document.getElementById('publish-url-row').style.display='none';
-    document.getElementById('publish-qr-row').style.display='none';
     document.getElementById('unpublish-btn').style.display='none';
     document.getElementById('delete-site-btn').style.display='none';
     document.getElementById('publish-btn').textContent='Publish website';

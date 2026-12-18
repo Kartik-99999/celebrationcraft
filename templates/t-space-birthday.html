@@ -549,6 +549,10 @@
             );
             background-size: 100% 4px, 3px 100%;
         }
+      @media (max-width: 600px) {
+        html { overflow-x: clip; }
+        #h-name { max-inline-size: calc(100vw - 2rem); overflow-wrap: anywhere; }
+  }
     </style>
 </head>
 <body>

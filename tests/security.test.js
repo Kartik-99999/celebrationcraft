@@ -112,10 +112,14 @@ describe('(2) server-side authz for admin/payment/WhatsApp endpoints', () => {
     assert.equal(res.statusCode, 400);
   });
 
-  it('verify-payment rejects bad signature, accepts valid HMAC once (replay-safe)', async () => {
+  it('verify-payment rejects bad signature, accepts valid HMAC for repeat recovery on the same recorded order', async () => {
     const verify = require('../api/verify-payment');
     const orderId = 'order_ABC123xyz';
     const payId = 'pay_XYZ789abc';
+    const store = require('../api/_orders');
+    process.env.ORDERS_FILE = path.join(fs.mkdtempSync(path.join(require('node:os').tmpdir(),'cc-verifies-')), 'orders.json');
+    store._resetCache();
+    await store.create({id:'cc_signature_fixture',rzp_order_id:orderId,status:'created',mode:'test',amount_paise:10000});
     const bad = mockRes();
     await verify(mockReq({
       body: { razorpay_order_id: orderId, razorpay_payment_id: payId, razorpay_signature: '0'.repeat(64) },
@@ -141,8 +145,8 @@ describe('(2) server-side authz for admin/payment/WhatsApp endpoints', () => {
 
       const replay = mockRes();
       await verify(mockReq({ body: { razorpay_order_id: orderId, razorpay_payment_id: payId, razorpay_signature: sig }, ip: '10.0.2.3' }), replay);
-      assert.equal(replay.statusCode, 409);
-      assert.equal(replay.body.verified, false);
+      assert.equal(replay.statusCode, 200);
+      assert.equal(replay.body.payment_id, payId);
     } finally {
       global.fetch = realFetch;
     }

@@ -132,6 +132,36 @@ describe('(P1) publish-site', () => {
     assert.match(r2.body.error, /team/);
   });
 
+  it('preserves exact photo order and expiry when republishing without changes', async () => {
+    enableDb();
+    const expires = '2099-01-01T00:00:00Z';
+    let html = '';
+    global.fetch = async (url, opts = {}) => {
+      const u = String(url);
+      if (u.includes('/object/authenticated/sites/')) return {
+        ok:true, status:200, text:async () => '<!--CC_PHOTO_IDS:["second","first"]-->',
+      };
+      if (u.includes('/rest/v1/photos')) return jsonResp([{id:'owned'}]);
+      if (u.includes('/object/sites/')) { html = String(opts.body); return jsonResp({Key:'ok'}); }
+      if (u.includes('/rest/v1/sites') && opts.method==='GET') return jsonResp([{id:'s_fixture999',status:'published',expires_at:expires}]);
+      if (u.includes('/rest/v1/sites')) {
+        assert.equal(JSON.parse(opts.body).expires_at, expires);
+        return jsonResp([{expires_at:expires}]);
+      }
+      return jsonResp([{}]);
+    };
+    const tok = await paidOrder();
+    const res = mockRes();
+    await publish(mockReq({body:{entitlement:tok,site_id:'s_fixture999'}}),res);
+    assert.equal(res.statusCode,200);
+    assert.match(html,/<!--CC_PHOTO_IDS:\["second","first"\]-->/);
+    assert.match(html,/api\/photo\?id=second/);
+    assert.equal(res.body.expires_at,expires);
+    const rejected = mockRes();
+    await publish(mockReq({body:{entitlement:tok,photo_ids:['one','one']}}),rejected);
+    assert.equal(rejected.statusCode,400);
+  });
+
   it('vercel.json serves /site/:id and /assets/*', () => {
     const v = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vercel.json'), 'utf8'));
     assert.ok(v.routes.some((r) => r.src.includes('/site/') && r.dest.includes('/api/site')), 'site route');
@@ -323,4 +353,24 @@ describe('(P3) delivery queue + worker + status + consent', () => {
     assert.equal(c.statusCode, 200);
     assert.equal(c.body.opt_out, true);
   });
+});
+
+it('explicit WhatsApp mock and Preview cannot contact live providers', async () => {
+  const wa = require('../api/_wa');
+  process.env.TWILIO_ACCOUNT_SID = 'fixture';
+  process.env.TWILIO_AUTH_TOKEN = 'fixture';
+  process.env.TWILIO_WHATSAPP_FROM = 'fixture';
+  let outgoing = 0;
+  global.fetch = async () => { outgoing++; throw new Error('attempted outbound delivery'); };
+  try {
+    process.env.VERCEL_ENV = 'preview';
+    assert.equal((await wa.sendViaProviders('0000000000','fixture')).ok,false);
+    process.env.WHATSAPP_MOCK = 'true';
+    assert.equal((await wa.sendViaProviders('0000000000','fixture')).provider,'mock');
+    process.env.VERCEL_ENV = 'production';
+    assert.equal((await wa.sendViaProviders('0000000000','fixture')).provider,'mock');
+    assert.equal(outgoing,0);
+  } finally {
+    for(const k of ['VERCEL_ENV','WHATSAPP_MOCK','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_WHATSAPP_FROM']) delete process.env[k];
+  }
 });
