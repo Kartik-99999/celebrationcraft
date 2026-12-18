@@ -374,8 +374,8 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
           <span class="val" id="sum-name">—</span>
         </div>
         <div class="summary-row">
-          <span class="label">Photo Count</span>
-          <span class="val" id="sum-photo-count">9 photos</span>
+          <span class="label">Photo Limit</span>
+          <span class="val" id="sum-photo-count">Up to 9 photos</span>
         </div>
         <div class="summary-row">
           <span class="label">Uploaded</span>
@@ -392,7 +392,7 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
       </div>
 
       <button class="pay-btn" id="pay-btn" onclick="initPayment()">
-        Pay with Razorpay →
+        Continue to checkout →
       </button>
 
       <div class="razorpay-note">
@@ -403,10 +403,9 @@ body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min
       <div style="margin-top:1rem;padding:.8rem;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);border-radius:var(--r);">
         <div style="font-size:.72rem;color:#34D399;font-weight:600;margin-bottom:.3rem;">✓ What happens after payment</div>
         <div style="font-size:.7rem;color:var(--muted);line-height:1.6;">
-          • Your site generates instantly<br>
-          • Download link sent to your WhatsApp<br>
-          • Download ready instantly after payment<br>
-          • Full refund if not satisfied
+          • Open the generator after payment verification<br>
+          • Download your site or publish a shareable link<br>
+          • WhatsApp delivery is optional and requested from the generator
         </div>
       </div>
 
@@ -501,7 +500,6 @@ let state = {
   photos: [],
   photoCount: 9,   // user-chosen count
   whatsapp: '',
-  occasion: 'birthday',
 };
 
 // ══════════════════════════════════════════════════
@@ -600,6 +598,9 @@ buildTemplateGrid('all');
 
 function selectTemplate(t){
   state.template=t;
+  const occasion = document.getElementById('f-occasion');
+  state.occasion = OCCASIONS.some(item=>item.val===t.cat) ? t.cat : 'birthday';
+  if(occasion) occasion.value = state.occasion;
   state.color=t.accent;
   document.querySelectorAll('.tmpl-thumb').forEach(el=>el.classList.remove('selected'));
   const el=document.getElementById('tmpl-'+t.id);
@@ -616,7 +617,7 @@ function setPhotoCount(n, btn){
   state.photoCount = n;
   document.querySelectorAll('.count-btn').forEach(b=>b.classList.remove('active'));
   if(btn) btn.classList.add('active');
-  document.getElementById('photo-count-display').textContent = `You'll upload ${n} photos`;
+  document.getElementById('photo-count-display').textContent = `You can upload up to ${n} photos`;
   // Update upload limit text
   const limitEl = document.getElementById('photo-limit-text');
   if(limitEl) limitEl.textContent = `PNG, JPG · ${n} photos max · Max 5MB each`;
@@ -790,7 +791,7 @@ function renderMockPreview(){
         <div style="font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;color:${c};margin-bottom:.4rem;">✦ ${getOccasionLabel(state.occasion)} ✦</div>
         <div style="font-size:clamp(1.2rem,4vw,2rem);font-weight:700;margin-bottom:.3rem;background:linear-gradient(135deg,#fff,${c});-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">${name}</div>
         <div style="font-size:.78rem;color:rgba(241,245,249,.55);font-style:italic;margin-bottom:.6rem;">${tagline}</div>
-        <div style="font-size:.58rem;color:rgba(241,245,249,.3);">🖼 ${photoCount} photos · ${esc(t.name)}</div>
+        <div style="font-size:.58rem;color:rgba(241,245,249,.3);">🖼 ${photos.length} uploaded · up to ${photoCount} · ${esc(t.name)}</div>
       </div>
       ${photoStripHTML}
       <div style="padding:1rem 1.2rem;">
@@ -879,7 +880,7 @@ function fillSummary(){
   set('sum-photos',   `${state.photos.length} of ${state.photoCount} uploaded`);
   set('sum-occasion', getOccasionLabel(state.occasion));
   set('sum-price',    `₹${state.template?.price||100}`);
-  set('sum-photo-count', state.photoCount+' photos');
+  set('sum-photo-count', 'Up to '+state.photoCount+' photos');
 }
 
 // ── PAYMENT ──
@@ -985,7 +986,7 @@ async function initPayment(){
       const go = window.confirm('Your photos could not be saved (browser storage is full). Continue to payment WITHOUT photos? Your site will use placeholder art instead.');
       const payBtn = document.getElementById('pay-btn');
       if(!go){
-        if(payBtn){payBtn.disabled=false;payBtn.textContent='Pay with Razorpay →';}
+        if(payBtn){payBtn.disabled=false;payBtn.textContent='Continue to checkout →';}
         showToast('Kept your photos — remove some and retry','info');
         return;
       }
@@ -993,7 +994,7 @@ async function initPayment(){
         await persistPhotos([]);
         sessionStorage.setItem('cc_photos_degraded','1');
       }catch(e3){
-        if(payBtn){payBtn.disabled=false;payBtn.textContent='Pay with Razorpay →';}
+        if(payBtn){payBtn.disabled=false;payBtn.textContent='Continue to checkout →';}
         showToast('Storage unavailable — try another browser','error');
         return;
       }
@@ -1065,7 +1066,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.ctrlKey)nextStep()
         <button class="count-btn" onclick="setPhotoCount(18,this)">18</button>
         <button class="count-btn" onclick="setPhotoCount(21,this)">21</button>
       </div>
-      <div id="photo-count-display" style="font-size:.72rem;color:rgba(96,165,250,.8);font-weight:500;">You'll upload 9 photos</div>`;
+      <div id="photo-count-display" style="font-size:.72rem;color:rgba(96,165,250,.8);font-weight:500;">You can upload up to 9 photos</div>`;
     photoGrid.parentNode.insertBefore(pickerWrap, photoGrid);
   }
 

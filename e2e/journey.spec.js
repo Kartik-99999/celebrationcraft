@@ -127,3 +127,52 @@ test('failed verification never shows success', async ({ page }) => {
   await page.click('#pay-btn');
   await expect(page.locator('#success-screen')).toBeHidden({ timeout: 10000 });
 });
+
+test('wedding selection and actual uploaded count survive storefront to checkout', async ({ page }) => {
+  // No actual payment or delivery; this test exercises the production page scripts.
+  await page.route('**/checkout.razorpay.com/**', r => r.fulfill({ status: 200, body: '' }));
+  await page.goto('/');
+  await expect(page.locator('footer a[href="#"]')).toHaveCount(0);
+  await expect(page.locator('#orderModal')).toHaveCount(0);
+  await page.locator('footer').getByRole('link', { name: 'Wedding', exact: true }).click();
+  await expect(page.locator('.filter-btn.active')).toHaveAttribute('data-template-category', 'wedding');
+  const wedding = page.locator('.t-card').filter({ hasText: 'Dark Rose Wedding' });
+  await wedding.getByRole('button', { name: 'Order →' }).click();
+  await page.waitForURL('**/customize.html');
+  await page.click('#btn-next');
+  await expect(page.locator('#f-occasion')).toHaveValue('wedding');
+  await page.fill('#f-name', 'Test Couple');
+  await page.fill('#f-message', 'Wishing you a lovely day.');
+  await page.click('#btn-next');
+  await page.setInputFiles('#photo-input', [{ name: 'test.png', mimeType: 'image/png', buffer: PNG }]);
+  await page.click('#btn-next');
+  await expect(page.locator('#sum-photo-count')).toHaveText('Up to 9 photos');
+  await expect(page.locator('#sum-photos')).toHaveText('1 of 9 uploaded');
+  await page.fill('#f-whatsapp', '0000000000');
+  await page.click('#pay-btn');
+  await page.waitForURL('**/checkout.html');
+  await expect(page.locator('#f-occasion')).toHaveValue('wedding');
+  await expect(page.locator('#sum-for')).toHaveText('Test Couple');
+  await expect(page.locator('#sum-photos')).toHaveText('1 photo uploaded');
+  await expect(page.locator('#sum-occ')).toHaveText('Wedding');
+});
+
+test('missing deployed order endpoint stops checkout without opening Razorpay', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__gatewayOpened = false;
+    window.Razorpay = function () {
+      window.__gatewayOpened = true;
+    };
+  });
+  await page.route('**/checkout.razorpay.com/**', r => r.fulfill({ status: 200, body: '' }));
+  await page.route('**/api/create-order', r => r.fulfill({ status: 404, body: 'Not Found' }));
+  await page.goto('/checkout.html');
+  await page.fill('#f-fullname', 'Checkout Test');
+  await page.fill('#f-email', 'checkout@example.test');
+  await page.fill('#f-phone', '0000000000');
+  await page.fill('#f-upi', 'success@razorpay');
+  await page.click('#pay-btn');
+  await expect(page.locator('#toast')).toHaveText('Checkout is unavailable on this deployment. No payment was started.');
+  await expect(page.locator('#success-screen')).toBeHidden();
+  expect(await page.evaluate(() => window.__gatewayOpened)).toBe(false);
+});

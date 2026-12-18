@@ -266,13 +266,13 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
 
 <!-- Announcement Bar -->
 <div class="ann-bar">
-  🎉 <strong>Early Access:</strong> First 100 orders get <strong>50% off</strong> — Use code <strong>CELEBRATE50</strong> &nbsp;·&nbsp; <a onclick="openModal()">Claim Now →</a>
+  🎉 <strong>Early Access:</strong> First 100 orders get <strong>50% off</strong> — Use code <strong>CELEBRATE50</strong> &nbsp;·&nbsp; <a href="#templates">Browse templates →</a>
 </div>
 
 <!-- ══ NAVBAR ══ -->
 <nav>
   <div class="nav-inner">
-    <a class="nav-logo" href="#">
+    <a class="nav-logo" href="#hero">
       <div class="nav-logo-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
       </div>
@@ -284,7 +284,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
       <a href="#pricing">Pricing</a>
       <a href="#testimonials">Reviews</a>
     </div>
-    <a class="nav-cta" onclick="openModal()">Get Started →</a>
+    <a class="nav-cta" href="#templates">Get Started →</a>
   </div>
 </nav>
 
@@ -296,14 +296,14 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
   </div>
   <h1 class="hero-h1">
     Beautiful <span class="grad">Celebration Websites</span><br>
-    <em>delivered in minutes</em>
+    <em>made for your occasion</em>
   </h1>
   <p class="hero-sub">
     Pick a template, upload your photos, pay ₹100 — and get a stunning personalised website for any occasion. No coding. No hassle. Just joy.
   </p>
   <div class="hero-actions">
     <button class="btn-primary" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Browse Templates →</button>
-    <button class="btn-secondary" onclick="openModal()">Custom Design — ₹500</button>
+    <button class="btn-secondary" onclick="selectAndGo('custom')">Custom Design — ₹500</button>
   </div>
   <div class="hero-stats">
     <div class="stat"><div class="stat-num">28</div><div class="stat-label">Templates</div></div>
@@ -322,7 +322,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
 <section id="how" class="z">
   <div class="inner">
     <div class="reveal"><span class="section-tag">Simple Process</span></div>
-    <h2 class="section-h2 reveal">Three steps to <em>celebration</em></h2>
+    <h2 class="section-h2 reveal">Four steps to <em>celebration</em></h2>
 
     <div class="how-grid reveal">
       <div class="how-step" style="--step-color:#3B82F6">
@@ -331,7 +331,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
         </div>
         <div class="how-title">Pick Your Template</div>
-        <div class="how-desc">Browse 25 premium templates across birthdays, anniversaries, graduations & more. Preview before you buy.</div>
+        <div class="how-desc">Browse 28 templates across birthdays, anniversaries, graduations & more. Preview before you buy.</div>
       </div>
       <div class="how-step" style="--step-color:#8B5CF6">
         <div class="how-num">02</div>
@@ -347,7 +347,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
         </div>
         <div class="how-title">Pay & Download</div>
-        <div class="how-desc">Pay ₹100 via UPI, cards, or any method. Your personalised website downloads instantly. Share the link!</div>
+        <div class="how-desc">Review your total and choose an available payment method in Razorpay. After payment verification, use the generator to download your site.</div>
       </div>
       <div class="how-step" style="--step-color:#10B981">
         <div class="how-num">04</div>
@@ -355,7 +355,7 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
         </div>
         <div class="how-title">Share & Celebrate</div>
-        <div class="how-desc">Share the link with family & friends. Your celebration site stays live — no hosting fees ever.</div>
+        <div class="how-desc">Publish a shareable link in the generator. Check the displayed expiry before sharing it with friends or family.</div>
       </div>
     </div>
   </div>
@@ -417,16 +417,16 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
     <p class="section-sub reveal">Every template is fully personalised with your photos, names & messages — delivered in minutes.</p>
 
     <div class="filter-row reveal">
-      <button class="filter-btn active" onclick="filterTemplates(this,'all')">All (28)</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'birthday')">🎂 Birthday</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'anniversary')">💍 Anniversary</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'wedding')">💒 Wedding</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'graduation')">🎓 Graduation</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'farewell')">✈️ Farewell</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'diwali')">🪔 Diwali</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'baby')">👶 Baby Shower</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'achievement')">🏆 Achievement</button>
-      <button class="filter-btn" onclick="filterTemplates(this,'custom')">✨ Custom</button>
+      <button class="filter-btn active" data-template-category="all" onclick="filterTemplates(this,'all')">All (28)</button>
+      <button class="filter-btn" data-template-category="birthday" onclick="filterTemplates(this,'birthday')">🎂 Birthday</button>
+      <button class="filter-btn" data-template-category="anniversary" onclick="filterTemplates(this,'anniversary')">💍 Anniversary</button>
+      <button class="filter-btn" data-template-category="wedding" onclick="filterTemplates(this,'wedding')">💒 Wedding</button>
+      <button class="filter-btn" data-template-category="graduation" onclick="filterTemplates(this,'graduation')">🎓 Graduation</button>
+      <button class="filter-btn" data-template-category="farewell" onclick="filterTemplates(this,'farewell')">✈️ Farewell</button>
+      <button class="filter-btn" data-template-category="diwali" onclick="filterTemplates(this,'diwali')">🪔 Diwali</button>
+      <button class="filter-btn" data-template-category="baby" onclick="filterTemplates(this,'baby')">👶 Baby Shower</button>
+      <button class="filter-btn" data-template-category="achievement" onclick="filterTemplates(this,'achievement')">🏆 Achievement</button>
+      <button class="filter-btn" data-template-category="custom" onclick="filterTemplates(this,'custom')">✨ Custom</button>
     </div>
 
     <div class="templates-grid" id="templates-grid"></div>
@@ -458,18 +458,18 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
           </div>
           <div class="p-feat">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Instant Download
+            Site Download
           </div>
           <div class="p-feat">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            WhatsApp Delivery
+            Shareable Link
           </div>
           <div class="p-feat no">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             Custom Design
           </div>
         </div>
-        <button class="p-cta outline" onclick="openModal()">Get Started</button>
+        <button class="p-cta outline" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Get Started</button>
       </div>
 
       <div class="p-card reveal">
@@ -491,14 +491,10 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
           </div>
           <div class="p-feat">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Delivery in 24hrs
-          </div>
-          <div class="p-feat">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            WhatsApp Support
+            Custom Fulfilment
           </div>
         </div>
-        <button class="p-cta gold" onclick="openModal()">Order Custom →</button>
+        <button class="p-cta gold" onclick="selectAndGo('custom')">Order Custom →</button>
       </div>
 
     </div>
@@ -566,22 +562,22 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
   <div class="inner">
     <div class="cta-box reveal">
       <h2 class="cta-h2">Ready to make someone's day?</h2>
-      <p class="cta-sub">Join hundreds of people who've already celebrated with CelebrationCraft. Takes 2 minutes. Memories last forever.</p>
+      <p class="cta-sub">Pick a template and preview it with your own message and photos.</p>
       <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap">
         <button class="btn-primary" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Browse Templates →</button>
-        <button class="btn-secondary" onclick="openModal()">Custom Order — ₹500</button>
+        <button class="btn-secondary" onclick="selectAndGo('custom')">Custom Order — ₹500</button>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ══ FOOTER ══ -->
-<footer class="z">
+<footer id="about" class="z">
   <div class="inner">
     <div class="footer-inner">
       <div class="footer-top">
         <div class="footer-brand">
-          <a class="nav-logo" href="#" style="text-decoration:none">
+          <a class="nav-logo" href="#hero" style="text-decoration:none">
             <div class="nav-logo-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
             </div>
@@ -591,25 +587,17 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
         </div>
         <div class="footer-links-group">
           <h4>Templates</h4>
-          <a href="#">Birthday</a>
-          <a href="#">Anniversary</a>
-          <a href="#">Graduation</a>
-          <a href="#">Wedding</a>
-          <a href="#">Custom</a>
+          <a href="#templates" data-footer-category="birthday">Birthday</a>
+          <a href="#templates" data-footer-category="anniversary">Anniversary</a>
+          <a href="#templates" data-footer-category="graduation">Graduation</a>
+          <a href="#templates" data-footer-category="wedding">Wedding</a>
+          <a href="#templates" data-footer-category="custom">Custom</a>
         </div>
         <div class="footer-links-group">
           <h4>Company</h4>
-          <a href="#">About</a>
-          <a href="#">How it Works</a>
-          <a href="#">Pricing</a>
-          <a href="#">Contact</a>
-        </div>
-        <div class="footer-links-group">
-          <h4>Support</h4>
-          <a href="#">WhatsApp Us</a>
-          <a href="#">Refund Policy</a>
-          <a href="#">Privacy Policy</a>
-          <a href="#">Terms of Use</a>
+          <a href="#about">About</a>
+          <a href="#how">How it Works</a>
+          <a href="#pricing">Pricing</a>
         </div>
       </div>
       <div class="footer-bottom">
@@ -619,53 +607,6 @@ footer{padding:3rem 0 2rem;border-top:1px solid var(--border);position:relative;
     </div>
   </div>
 </footer>
-
-<!-- ══ ORDER MODAL ══ -->
-<div class="modal-overlay" id="orderModal">
-  <div class="modal">
-    <button class="modal-x" onclick="closeModal()">✕</button>
-    <div class="coming-soon-badge">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      Payment integration coming soon
-    </div>
-    <h3>Place Your Order</h3>
-    <p>Fill in your details and we'll get your celebration site ready. Payment via Razorpay — launching very soon!</p>
-    <div class="modal-form">
-      <div class="form-field">
-        <label>Your Name</label>
-        <input type="text" placeholder="Kartik Bhardwaj"/>
-      </div>
-      <div class="form-field">
-        <label>Occasion</label>
-        <select>
-          <option>Birthday</option>
-          <option>Anniversary</option>
-          <option>Graduation</option>
-          <option>Wedding</option>
-          <option>Custom</option>
-        </select>
-      </div>
-      <div class="form-field">
-        <label>Template / Custom Details</label>
-        <textarea placeholder="Which template? Or describe your custom design..."></textarea>
-      </div>
-      <div class="form-field">
-        <label>Upload Photos (coming soon)</label>
-        <div class="upload-area">
-          <p><strong>Drop photos here</strong> or click to browse</p>
-          <p style="margin-top:.3rem;font-size:.72rem">Up to 21 photos · PNG, JPG</p>
-        </div>
-      </div>
-      <div class="form-field">
-        <label>WhatsApp Number</label>
-        <input type="tel" placeholder="+91 98765 43210"/>
-      </div>
-      <button class="btn-primary" style="width:100%;margin-top:.5rem;border:none" onclick="submitOrder()">
-        Continue to Payment →
-      </button>
-    </div>
-  </div>
-</div>
 
 <script>
 gsap.registerPlugin(ScrollTrigger);
@@ -813,11 +754,14 @@ document.querySelectorAll('.occ-pill').forEach(p=>{
   });
 });
 
-// ── MODAL ──
-function openModal(){window.location.href='customize.html';}
-function closeModal(){document.getElementById('orderModal').classList.remove('open');}
-document.getElementById('orderModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
-function submitOrder(){window.location.href='customize.html';}
+// Footer template links select the corresponding catalog filter.
+document.querySelectorAll('[data-footer-category]').forEach(link=>{
+  link.addEventListener('click',()=>{
+    const category=link.dataset.footerCategory;
+    const filter=[...document.querySelectorAll('.filter-btn')].find(btn=>btn.dataset.templateCategory===category);
+    if(filter) filterTemplates(filter,category);
+  });
+});
 </script>
 </body>
 </html>
