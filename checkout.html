@@ -243,28 +243,23 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
     </div>
     <div class="success-title">Payment Successful! 🎉</div>
-    <div class="success-sub">Your celebration website is being generated.<br>You'll receive it on WhatsApp within 2 minutes.</div>
+    <div class="success-sub">Your payment has been verified. You can now open the generator.</div>
 
     <div class="success-order-id" id="success-order-id">Order ID: —</div>
 
     <div class="success-order-box" id="success-order-box"></div>
 
-    <button class="success-wa-btn" id="success-wa-btn" onclick="openWhatsApp()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M11.939 0C5.34 0 0 5.34 0 11.939c0 2.09.546 4.048 1.497 5.752L0 24l6.486-1.704A11.9 11.9 0 0 0 11.94 23.88C18.538 23.88 24 18.538 24 11.939 24 5.34 18.538 0 11.939 0zm0 21.836a9.888 9.888 0 0 1-5.048-1.381l-.362-.215-3.753.985.997-3.648-.235-.374a9.887 9.887 0 0 1-1.516-5.264c0-5.465 4.448-9.913 9.917-9.913 5.469 0 9.917 4.448 9.917 9.913 0 5.465-4.448 9.897-9.917 9.897z"/></svg>
-      Get Your Site on WhatsApp
-    </button>
 
     <div class="success-actions">
       <button class="success-action-btn outline" onclick="window.location.href='index.html'">← Back to Home</button>
-      <button class="success-action-btn blue" onclick="window.location.href='customize.html'">Order Another →</button>
+      <button class="success-action-btn blue" onclick="window.location.href='generator.html'">Open Generator →</button>
     </div>
 
     <div style="margin-top:1.5rem;padding:.85rem;background:rgba(59,130,246,.06);border:1px solid rgba(96,165,250,.15);border-radius:var(--r2);font-size:.72rem;color:var(--muted);line-height:1.7;text-align:left">
       <strong style="color:var(--blue-b)">What happens next?</strong><br>
-      1. Your site is generated automatically<br>
-      2. Download link sent to your WhatsApp<br>
-      3. Site stays live forever — no hosting needed<br>
-      4. Share the link with family & friends 🎊
+      1. Preview or download your site in the generator<br>
+      2. Publish it to make a shareable link and view its expiry<br>
+      3. Share it yourself or request WhatsApp delivery
     </div>
   </div>
 </div>
@@ -327,7 +322,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
           <div class="field">
             <label>Email Address</label>
             <input type="email" id="f-email" placeholder="kartik@gmail.com" oninput="validateEmail(this)"/>
-            <div class="field-hint">Receipt will be sent here</div>
+            <div class="field-hint">Used for your Razorpay checkout details</div>
           </div>
         </div>
         <div class="form-grid" style="margin-top:.9rem">
@@ -337,7 +332,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
               <input class="phone-code" value="+91" readonly/>
               <input type="tel" id="f-phone" placeholder="98765 43210" maxlength="10" oninput="validatePhone(this)"/>
             </div>
-            <div class="field-hint">Your site link will be delivered here</div>
+            <div class="field-hint">Used if you request WhatsApp delivery after publishing</div>
           </div>
           <div class="field">
             <label>State</label>
@@ -350,7 +345,7 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
               <option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option>
               <option>Manipur</option><option>Meghalaya</option><option>Mizoram</option>
               <option>Nagaland</option><option>Odisha</option><option>Punjab</option>
-              <option selected>Punjab</option><option>Rajasthan</option><option>Sikkim</option>
+              <option>Rajasthan</option><option>Sikkim</option>
               <option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option>
               <option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option>
             </select>
@@ -369,15 +364,17 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
             <input type="text" id="f-celeb-name" placeholder="e.g. Harshita's 21st Birthday" oninput="updateSummary()"/>
           </div>
           <div class="field">
-            <label>Occasion</label>
+            <label for="f-occasion">Occasion</label>
             <select id="f-occasion" onchange="updateSummary()">
-              <option>Birthday</option>
-              <option>Anniversary</option>
-              <option>Graduation</option>
-              <option>Wedding</option>
-              <option>Farewell</option>
-              <option>Baby Shower</option>
-              <option>Custom</option>
+              <option value="birthday">Birthday</option>
+              <option value="anniversary">Anniversary</option>
+              <option value="graduation">Graduation</option>
+              <option value="wedding">Wedding</option>
+              <option value="farewell">Farewell</option>
+              <option value="diwali">Diwali</option>
+              <option value="baby">Baby Shower</option>
+              <option value="achievement">Achievement</option>
+              <option value="custom">Custom</option>
             </select>
           </div>
         </div>
@@ -567,11 +564,6 @@ body::after{content:'';position:fixed;inset:0;background-image:url("data:image/s
         </div>
       </div>
 
-      <!-- GUARANTEE -->
-      <div class="guarantee">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <p><strong>100% Money-back Guarantee</strong><br>Not satisfied? We'll refund in full — no questions asked within 24 hours.</p>
-      </div>
 
     </div>
   </div>
@@ -659,28 +651,41 @@ let ORDER = {
   populateFromOrder();
 })();
 
+function isCustomOrder(){
+  return ORDER.template === 'custom' || ORDER.templateFile === 'custom' || ORDER.templateFile === 'custom-build.html';
+}
+
 function populateFromOrder(){
   const tmplName = ORDER.templateName || ORDER.template || 'Luxury Dark Birthday';
-  const photoCount = ORDER.photoCount || ORDER.photos || 9;
   const el = id => document.getElementById(id);
   if(el('tmpl-mini-name')) el('tmpl-mini-name').textContent = tmplName;
-  if(el('tmpl-mini-sub')) el('tmpl-mini-sub').textContent = (ORDER.occasion||'Birthday') + ' · ' + photoCount + ' photos';
   if(el('tmpl-mini-img')) el('tmpl-mini-img').style.background = ORDER.templateBg || 'linear-gradient(135deg,#0B0D11,#0F1117)';
   if(el('sum-tmpl')) el('sum-tmpl').textContent = tmplName;
-  if(el('sum-occ')) el('sum-occ').textContent = ORDER.occasion || 'Birthday';
-  if(el('sum-photos')) el('sum-photos').textContent = photoCount + ' photos';
   if(el('sum-base')) el('sum-base').textContent = '₹' + ORDER.baseAmount;
-  if(el('f-occasion')) el('f-occasion').value = ORDER.occasion || 'birthday';
+  if(el('f-occasion')){
+    el('f-occasion').value = String(ORDER.occasion || 'birthday').toLowerCase();
+    if(!el('f-occasion').value) el('f-occasion').value = 'birthday';
+  }
   if(el('f-celeb-name') && ORDER.name) el('f-celeb-name').value = ORDER.name;
+  if(el('f-phone')) el('f-phone').value = String(ORDER.whatsapp || '').replace(/\D/g,'').slice(-10);
+  updateSummary();
   updateTotal();
+  if(isCustomOrder()){
+    const payButton=el('pay-btn');
+    payButton.disabled=true;
+    payButton.textContent='Custom orders not available';
+  }
 }
 
 function updateSummary(){
   const name = document.getElementById('f-celeb-name').value;
-  const occ = document.getElementById('f-occasion').value;
+  const occ = document.getElementById('f-occasion').selectedOptions[0]?.textContent || 'Birthday';
+  const photoCount = Array.isArray(ORDER.photoUrls) ? ORDER.photoUrls.length : 0;
+  const photos = photoCount + (photoCount === 1 ? ' photo uploaded' : ' photos uploaded');
   document.getElementById('sum-for').textContent = name || '—';
   document.getElementById('sum-occ').textContent = occ;
-  document.getElementById('tmpl-mini-sub').textContent = occ + ' · ' + ORDER.photos + ' photos';
+  document.getElementById('sum-photos').textContent = photos;
+  document.getElementById('tmpl-mini-sub').textContent = occ + ' · ' + photos;
 }
 
 function updateTotal(){
@@ -805,7 +810,7 @@ function validateForm(){
 // payment is verified via /api/verify-payment before anything is marked paid.
 // There is NO client-side fallback — API failure fails loudly.
 async function initPayment(){
-  if(!validateForm()) return;
+  if(isCustomOrder() || !validateForm()) return;
 
   const name   = document.getElementById('f-fullname').value.trim().slice(0,120);
   const email  = document.getElementById('f-email').value.trim().slice(0,254);
@@ -835,7 +840,7 @@ async function initPayment(){
     const data = await resp.json().catch(()=>({}));
     if(!resp.ok){
       document.getElementById('pay-loading').classList.remove('show');
-      toast(data.error || 'Could not start payment. Please try again.', 'error');
+      toast(resp.status === 404 ? 'Checkout is unavailable on this deployment. No payment was started.' : (data.error || 'Could not start payment. Please try again.'), 'error');
       return;
     }
     // Zero-value path: coupon covered the full amount — claim the free order
@@ -1080,31 +1085,17 @@ function showSuccess(order){
     <div class="success-order-row"><span class="lbl">Template</span><span class="val">${esc(order.templateName || order.template)}</span></div>
     <div class="success-order-row"><span class="lbl">Occasion</span><span class="val">${esc(order.occasion)}</span></div>
     <div class="success-order-row"><span class="lbl">For</span><span class="val">${esc(order.name || '—')}</span></div>
-    <div class="success-order-row"><span class="lbl">Photos</span><span class="val">${esc(order.photoCount || order.photos)} photos</span></div>
+    <div class="success-order-row"><span class="lbl">Photos</span><span class="val">${Array.isArray(order.photoUrls) ? order.photoUrls.length : 0} uploaded</span></div>
     <div class="success-order-row"><span class="lbl">Payment</span><span class="val" style="font-size:.72rem;color:var(--muted)">${esc(order.payment_id || '')}</span></div>
     <div class="success-order-row"><span class="lbl">Amount Paid</span><span class="val" style="color:var(--green-b)">₹${esc(order.amount)}</span></div>
   `;
 
   const screen = document.getElementById('success-screen');
   screen.classList.add('show');
-  gsap.from('.success-box', { opacity:0, y:30, duration:.8, ease:'power3.out', delay:.2 });
+  window.gsap?.from('.success-box', { opacity:0, y:30, duration:.8, ease:'power3.out', delay:.2 });
 
   // Auto-redirect to generator after 2.5s
   setTimeout(()=>{ window.location.href = 'generator.html'; }, 2500);
-}
-
-function openWhatsApp(){
-  const order = JSON.parse(sessionStorage.getItem('cc_last_order') || '{}');
-  if(!order.whatsapp){ toast('WhatsApp number not found','error'); return; }
-  const num = order.whatsapp.replace(/\D/g,'');
-  const msg = encodeURIComponent(
-    `🎉 Hi ${order.name}!\n\nYour CelebrationCraft website is ready! 🎊\n\n` +
-    `Template: ${order.template}\n` +
-    `Order ID: ${order.id}\n\n` +
-    `Open your published link from the generator page to view it.\n\n` +
-    `Thank you for celebrating with us! 💙\n— CelebrationCraft Team`
-  );
-  window.open(`https://wa.me/${num}?text=${msg}`, '_blank');
 }
 
 // ════ CONFETTI ════
@@ -1147,8 +1138,8 @@ function openWhatsApp(){
 })();
 
 // ════ GSAP ENTRANCE ════
-gsap.from('.form-card', { opacity:0, y:24, duration:.7, ease:'power3.out', stagger:.12 });
-gsap.from('.summary-card', { opacity:0, x:20, duration:.7, ease:'power3.out', delay:.2 });
+window.gsap?.from('.form-card', { opacity:0, y:24, duration:.7, ease:'power3.out', stagger:.12 });
+window.gsap?.from('.summary-card', { opacity:0, x:20, duration:.7, ease:'power3.out', delay:.2 });
 </script>
 </body>
 </html>
